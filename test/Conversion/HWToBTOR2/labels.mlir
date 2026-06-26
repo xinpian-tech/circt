@@ -8,8 +8,7 @@ module {
   // CHECK: [[A:[0-9]+]] input [[I1]] a
   // CHECK: [[B:[0-9]+]] input [[I1]] b
   // CHECK: [[EN:[0-9]+]] input [[I1]] en
-  hw.module @verif(in %a : i1, in %b : i1, in %en : i1, in %clk : !seq.clock) {
-    %clock = seq.from_clock %clk
+  hw.module @verif(in %a : i1, in %b : i1, in %en : i1) {
     // CHECK: [[P:[0-9]+]] and [[I1]] [[A]] [[B]]
     %p = comb.and %a, %b : i1
     // CHECK: [[Q:[0-9]+]] or [[I1]] [[A]] [[B]]
@@ -37,10 +36,6 @@ module {
     // CHECK-NEXT: [[NOT4:[0-9]+]] not [[I1]] [[IMPL0]]
     // CHECK-NEXT: {{[0-9]+}} bad [[NOT4]] enabled_assert{{$}}
     verif.assert %p if %en label "enabled_assert" : i1
-
-    // CHECK: [[NOT5:[0-9]+]] not [[I1]] [[P]]
-    // CHECK-NEXT: {{[0-9]+}} bad [[NOT5]] clocked_assert{{$}}
-    verif.clocked_assert %p, posedge %clock label "clocked_assert" : i1
 
     // CHECK: {{[0-9]+}} constraint [[Q]] my_assume{{$}}
     verif.assume %q label "my_assume" : i1

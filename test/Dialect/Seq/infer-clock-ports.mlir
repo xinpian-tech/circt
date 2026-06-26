@@ -103,13 +103,15 @@ hw.module private @InnerSym(
 
 // CHECK-LABEL: hw.module private @Assert(in %clk : !seq.clock
 // CHECK: [[ASSERTWIRE:%.+]] = seq.from_clock %clk
-// CHECK: verif.clocked_assert %true, posedge [[ASSERTWIRE]] : i1
+// CHECK: [[PROP:%.+]] = ltl.clocked_atom %true, posedge [[ASSERTWIRE]] : i1
+// CHECK: verif.assert [[PROP]] : !ltl.sequence
 hw.module private @Assert(in %clk : i1, out q : i1) {
   %c42 = hw.constant 42 : i32
   %clock = seq.to_clock %clk
   %q = seq.firreg %c42 clock %clock : i32
   %prop = hw.constant 1 : i1
-  verif.clocked_assert %prop, posedge %clk : i1
+  %atom = ltl.clocked_atom %prop, posedge %clk : i1
+  verif.assert %atom : !ltl.sequence
   hw.output %prop : i1
 }
 

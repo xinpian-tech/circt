@@ -460,6 +460,7 @@ endfunction
 // IEEE 1800-2023 § 16.9.3 "Sampled value functions"
 // CHECK-LABEL: moore.module @SampleValueBuiltins(
 // CHECK-SAME: in [[CLK:%.+]] : !moore.l1
+// clang-format off
 module SampleValueBuiltins #() (
     input clk_i,
     input [7:0] data_i,
@@ -474,191 +475,173 @@ module SampleValueBuiltins #() (
   // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
   // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
+  // CHECK-NEXT: ltl.clocked_atom [[CLK_I1]], posedge [[CB]] : i1
+  // CHECK-NEXT: [[SAMPLE_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[SAMPLE_CLK_INT:%.+]] = moore.logic_to_int [[SAMPLE_CLK]] : l1
+  // CHECK-NEXT: [[SAMPLE_CLK_I1:%.+]] = moore.to_builtin_int [[SAMPLE_CLK_INT]] : i1
   // CHECK-NEXT: [[C2:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[C2_INT:%.+]] = moore.logic_to_int [[C2]] : l1
   // CHECK-NEXT: [[CURRENT:%.+]] = moore.to_builtin_int [[C2_INT]] : i1
   // CHECK-NEXT: [[SAMPLED:%.+]] = ltl.sampled [[CURRENT]] : i1
-  // CHECK: [[DELAY:%.+]] = ltl.delay {{%.+}}, 1, 0 : i1
-  // CHECK: [[ANTECEDENT:%.+]] = ltl.concat [[CB]], [[DELAY]] : i1, !ltl.sequence
-  // CHECK: [[IMPL:%.+]] = ltl.implication [[ANTECEDENT]], {{%.+}} : !ltl.sequence, i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[IMPL]], posedge {{%.+}} : !ltl.property
-  // CHECK: verif.assert [[PROP]] : !ltl.property
   sampled_clk: assert property (@(posedge clk_i) clk_i |=> $sampled(clk_i));
-  // CHECK: [[C:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[C_INT:%.+]] = moore.logic_to_int [[C]] : l1
-  // CHECK-NEXT: [[CB:%.+]] = moore.to_builtin_int [[C_INT]] : i1
-  // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
-  // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
+  // CHECK: [[EVENT_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[EVENT_CLK_INT:%.+]] = moore.logic_to_int [[EVENT_CLK]] : l1
+  // CHECK-NEXT: [[EVENT_CLK_I1:%.+]] = moore.to_builtin_int [[EVENT_CLK_INT]] : i1
+  // CHECK: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
+  // CHECK: ltl.clocked_atom [[CLK_I1]], posedge [[EVENT_CLK_I1]] : i1
+  // CHECK: [[SAMPLE_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[SAMPLE_CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
   // CHECK-NEXT: [[C2:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[C2_INT:%.+]] = moore.logic_to_int [[C2]] : l1
   // CHECK-NEXT: [[CURRENT:%.+]] = moore.to_builtin_int [[C2_INT]] : i1
-  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[CLK_I1]] : i1
+  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[SAMPLE_CLK_I1]] : i1
   // CHECK-NEXT: [[ROSE:%.+]] = comb.icmp ult [[PAST]], [[CURRENT]] : i1
-  // CHECK: [[DELAY:%.+]] = ltl.delay {{%.+}}, 1, 0 : i1
-  // CHECK: [[ANTECEDENT:%.+]] = ltl.concat [[CB]], [[DELAY]] : i1, !ltl.sequence
-  // CHECK: [[IMPL:%.+]] = ltl.implication [[ANTECEDENT]], {{%.+}} : !ltl.sequence, i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[IMPL]], posedge {{%.+}} : !ltl.property
-  // CHECK: verif.assert [[PROP]] : !ltl.property
   rising_clk: assert property (@(posedge clk_i) clk_i |=> $rose(clk_i));
   // Check that the output of rose can be used by non-LTL ops
-  // CHECK: [[C1:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
-  // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
+  // CHECK: [[EVENT_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[EVENT_CLK_INT:%.+]] = moore.logic_to_int [[EVENT_CLK]] : l1
+  // CHECK-NEXT: [[EVENT_CLK_I1:%.+]] = moore.to_builtin_int [[EVENT_CLK_INT]] : i1
+  // CHECK-NEXT: [[C1:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[SAMPLE_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[SAMPLE_CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
   // CHECK-NEXT: [[C2:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[C2_INT:%.+]] = moore.logic_to_int [[C2]] : l1
   // CHECK-NEXT: [[CURRENT:%.+]] = moore.to_builtin_int [[C2_INT]] : i1
-  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[CLK_I1]] : i1
+  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[SAMPLE_CLK_I1]] : i1
   // CHECK-NEXT: [[ROSE:%.+]] = comb.icmp ult [[PAST]], [[CURRENT]] : i1
   // CHECK-NEXT: [[ROSE_INT:%.+]] = moore.from_builtin_int [[ROSE]] : i1
   // CHECK-NEXT: [[ROSE_LOGIC:%.+]] = moore.int_to_logic [[ROSE_INT]] : i1
   // CHECK-NEXT: [[EQ:%.+]] = moore.eq [[C1]], [[ROSE_LOGIC]] : l1 -> l1
-  // CHECK: [[EQ_INT:%.+]] = moore.logic_to_int [[EQ]] : l1
-  // CHECK: [[EQ_I1:%.+]] = moore.to_builtin_int [[EQ_INT]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[EQ_I1]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
+  // CHECK: ltl.clocked_atom %{{.+}}, posedge [[EVENT_CLK_I1]] : i1
   rose_eq: assert property (@(posedge clk_i) clk_i == $rose(clk_i));
-  // CHECK: [[C:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[C_INT:%.+]] = moore.logic_to_int [[C]] : l1
-  // CHECK-NEXT: [[CB:%.+]] = moore.to_builtin_int [[C_INT]] : i1
-  // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
-  // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
+  // CHECK: [[EVENT_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[EVENT_CLK_INT:%.+]] = moore.logic_to_int [[EVENT_CLK]] : l1
+  // CHECK-NEXT: [[EVENT_CLK_I1:%.+]] = moore.to_builtin_int [[EVENT_CLK_INT]] : i1
+  // CHECK: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
+  // CHECK: ltl.clocked_atom [[CLK_I1]], posedge [[EVENT_CLK_I1]] : i1
+  // CHECK: [[SAMPLE_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[SAMPLE_CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
   // CHECK-NEXT: [[C2:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[C2_INT:%.+]] = moore.logic_to_int [[C2]] : l1
   // CHECK-NEXT: [[CURRENT:%.+]] = moore.to_builtin_int [[C2_INT]] : i1
-  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[CLK_I1]] : i1
+  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[SAMPLE_CLK_I1]] : i1
   // CHECK-NEXT: [[FELL:%.+]] = comb.icmp ugt [[PAST]], [[CURRENT]] : i1
-  // CHECK: [[DELAY:%.+]] = ltl.delay {{%.+}}, 1, 0 : i1
-  // CHECK: [[ANTECEDENT:%.+]] = ltl.concat [[CB]], [[DELAY]] : i1, !ltl.sequence
-  // CHECK: [[IMPL:%.+]] = ltl.implication [[ANTECEDENT]], {{%.+}} : !ltl.sequence, i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[IMPL]], posedge {{%.+}} : !ltl.property
-  // CHECK: verif.assert [[PROP]] : !ltl.property
   falling_clk: assert property (@(posedge clk_i) clk_i |=> $fell(clk_i));
   // Check that the output of fell can be used by non-LTL ops
-  // CHECK: [[C1:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
-  // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
+  // CHECK: [[EVENT_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[EVENT_CLK_INT:%.+]] = moore.logic_to_int [[EVENT_CLK]] : l1
+  // CHECK-NEXT: [[EVENT_CLK_I1:%.+]] = moore.to_builtin_int [[EVENT_CLK_INT]] : i1
+  // CHECK-NEXT: [[C1:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[SAMPLE_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[SAMPLE_CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
   // CHECK-NEXT: [[C2:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[C2_INT:%.+]] = moore.logic_to_int [[C2]] : l1
   // CHECK-NEXT: [[CURRENT:%.+]] = moore.to_builtin_int [[C2_INT]] : i1
-  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[CLK_I1]] : i1
+  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[SAMPLE_CLK_I1]] : i1
   // CHECK-NEXT: [[FELL:%.+]] = comb.icmp ugt [[PAST]], [[CURRENT]] : i1
   // CHECK-NEXT: [[FELL_INT:%.+]] = moore.from_builtin_int [[FELL]] : i1
   // CHECK-NEXT: [[FELL_LOGIC:%.+]] = moore.int_to_logic [[FELL_INT]] : i1
   // CHECK-NEXT: [[EQ:%.+]] = moore.eq [[C1]], [[FELL_LOGIC]] : l1 -> l1
-  // CHECK: [[EQ_INT:%.+]] = moore.logic_to_int [[EQ]] : l1
-  // CHECK: [[EQ_I1:%.+]] = moore.to_builtin_int [[EQ_INT]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[EQ_I1]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
+  // CHECK: ltl.clocked_atom %{{.+}}, posedge [[EVENT_CLK_I1]] : i1
   fell_eq: assert property (@(posedge clk_i) clk_i == $fell(clk_i));
-  // CHECK: [[C:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[C_INT:%.+]] = moore.logic_to_int [[C]] : l1
-  // CHECK-NEXT: [[CB:%.+]] = moore.to_builtin_int [[C_INT]] : i1
-  // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
-  // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
+  // CHECK: [[EVENT_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[EVENT_CLK_INT:%.+]] = moore.logic_to_int [[EVENT_CLK]] : l1
+  // CHECK-NEXT: [[EVENT_CLK_I1:%.+]] = moore.to_builtin_int [[EVENT_CLK_INT]] : i1
+  // CHECK: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
+  // CHECK: ltl.clocked_atom [[CLK_I1]], posedge [[EVENT_CLK_I1]] : i1
+  // CHECK: [[SAMPLE_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[SAMPLE_CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
   // CHECK-NEXT: [[C2:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[C2_INT:%.+]] = moore.logic_to_int [[C2]] : l1
   // CHECK-NEXT: [[CURRENT:%.+]] = moore.to_builtin_int [[C2_INT]] : i1
-  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[CLK_I1]] : i1
+  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[SAMPLE_CLK_I1]] : i1
   // CHECK-NEXT: [[STABLE:%.+]] = comb.icmp eq [[PAST]], [[CURRENT]] : i1
-  // CHECK: [[DELAY:%.+]] = ltl.delay {{%.+}}, 1, 0 : i1
-  // CHECK: [[ANTECEDENT:%.+]] = ltl.concat [[CB]], [[DELAY]] : i1, !ltl.sequence
-  // CHECK: [[IMPL:%.+]] = ltl.implication [[ANTECEDENT]], {{%.+}} : !ltl.sequence, i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[IMPL]], posedge {{%.+}} : !ltl.property
-  // CHECK: verif.assert [[PROP]] : !ltl.property
   stable_clk: assert property (@(posedge clk_i) clk_i |=> $stable(clk_i));
   // Check that the output of stable can be used by non-LTL ops
-  // CHECK: [[C1:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
-  // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
+  // CHECK: [[EVENT_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[EVENT_CLK_INT:%.+]] = moore.logic_to_int [[EVENT_CLK]] : l1
+  // CHECK-NEXT: [[EVENT_CLK_I1:%.+]] = moore.to_builtin_int [[EVENT_CLK_INT]] : i1
+  // CHECK-NEXT: [[C1:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[SAMPLE_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[SAMPLE_CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
   // CHECK-NEXT: [[C2:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[C2_INT:%.+]] = moore.logic_to_int [[C2]] : l1
   // CHECK-NEXT: [[CURRENT:%.+]] = moore.to_builtin_int [[C2_INT]] : i1
-  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[CLK_I1]] : i1
+  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[SAMPLE_CLK_I1]] : i1
   // CHECK-NEXT: [[STABLE:%.+]] = comb.icmp eq [[PAST]], [[CURRENT]] : i1
   // CHECK-NEXT: [[STABLE_INT:%.+]] = moore.from_builtin_int [[STABLE]] : i1
   // CHECK-NEXT: [[STABLE_LOGIC:%.+]] = moore.int_to_logic [[STABLE_INT]] : i1
   // CHECK-NEXT: [[EQ:%.+]] = moore.eq [[C1]], [[STABLE_LOGIC]] : l1 -> l1
-  // CHECK: [[EQ_INT:%.+]] = moore.logic_to_int [[EQ]] : l1
-  // CHECK: [[EQ_I1:%.+]] = moore.to_builtin_int [[EQ_INT]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[EQ_I1]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
+  // CHECK: ltl.clocked_atom %{{.+}}, posedge [[EVENT_CLK_I1]] : i1
   stable_eq: assert property (@(posedge clk_i) clk_i == $stable(clk_i));
-  // CHECK: [[C:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[C_INT:%.+]] = moore.logic_to_int [[C]] : l1
-  // CHECK-NEXT: [[CB:%.+]] = moore.to_builtin_int [[C_INT]] : i1
-  // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
-  // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
+  // CHECK: [[EVENT_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[EVENT_CLK_INT:%.+]] = moore.logic_to_int [[EVENT_CLK]] : l1
+  // CHECK-NEXT: [[EVENT_CLK_I1:%.+]] = moore.to_builtin_int [[EVENT_CLK_INT]] : i1
+  // CHECK: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
+  // CHECK: ltl.clocked_atom [[CLK_I1]], posedge [[EVENT_CLK_I1]] : i1
+  // CHECK: [[SAMPLE_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[SAMPLE_CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
   // CHECK-NEXT: [[C2:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[C2_INT:%.+]] = moore.logic_to_int [[C2]] : l1
   // CHECK-NEXT: [[CURRENT:%.+]] = moore.to_builtin_int [[C2_INT]] : i1
-  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[CLK_I1]] : i1
+  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[SAMPLE_CLK_I1]] : i1
   // CHECK-NEXT: [[CHANGED:%.+]] = comb.icmp ne [[PAST]], [[CURRENT]] : i1
-  // CHECK: [[DELAY:%.+]] = ltl.delay {{%.+}}, 1, 0 : i1
-  // CHECK: [[ANTECEDENT:%.+]] = ltl.concat [[CB]], [[DELAY]] : i1, !ltl.sequence
-  // CHECK: [[IMPL:%.+]] = ltl.implication [[ANTECEDENT]], {{%.+}} : !ltl.sequence, i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[IMPL]], posedge {{%.+}} : !ltl.property
-  // CHECK: verif.assert [[PROP]] : !ltl.property
   changed_clk: assert property (@(posedge clk_i) clk_i |=> $changed(clk_i));
   // Check that the output of changed can be used by non-LTL ops
-  // CHECK: [[C1:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
-  // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
+  // CHECK: [[EVENT_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[EVENT_CLK_INT:%.+]] = moore.logic_to_int [[EVENT_CLK]] : l1
+  // CHECK-NEXT: [[EVENT_CLK_I1:%.+]] = moore.to_builtin_int [[EVENT_CLK_INT]] : i1
+  // CHECK-NEXT: [[C1:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[SAMPLE_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[SAMPLE_CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
   // CHECK-NEXT: [[C2:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[C2_INT:%.+]] = moore.logic_to_int [[C2]] : l1
   // CHECK-NEXT: [[CURRENT:%.+]] = moore.to_builtin_int [[C2_INT]] : i1
-  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[CLK_I1]] : i1
+  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[SAMPLE_CLK_I1]] : i1
   // CHECK-NEXT: [[CHANGED:%.+]] = comb.icmp ne [[PAST]], [[CURRENT]] : i1
   // CHECK-NEXT: [[CHANGED_INT:%.+]] = moore.from_builtin_int [[CHANGED]] : i1
   // CHECK-NEXT: [[CHANGED_LOGIC:%.+]] = moore.int_to_logic [[CHANGED_INT]] : i1
   // CHECK-NEXT: [[EQ:%.+]] = moore.eq [[C1]], [[CHANGED_LOGIC]] : l1 -> l1
-  // CHECK: [[EQ_INT:%.+]] = moore.logic_to_int [[EQ]] : l1
-  // CHECK: [[EQ_I1:%.+]] = moore.to_builtin_int [[EQ_INT]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[EQ_I1]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
+  // CHECK: ltl.clocked_atom %{{.+}}, posedge [[EVENT_CLK_I1]] : i1
   changed_eq: assert property (@(posedge clk_i) clk_i == $changed(clk_i));
-  // CHECK: [[C:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[C_INT:%.+]] = moore.logic_to_int [[C]] : l1
-  // CHECK-NEXT: [[CB:%.+]] = moore.to_builtin_int [[C_INT]] : i1
-  // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
-  // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
+  // CHECK: [[EVENT_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[EVENT_CLK_INT:%.+]] = moore.logic_to_int [[EVENT_CLK]] : l1
+  // CHECK-NEXT: [[EVENT_CLK_I1:%.+]] = moore.to_builtin_int [[EVENT_CLK_INT]] : i1
+  // CHECK: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
+  // CHECK: ltl.clocked_atom [[CLK_I1]], posedge [[EVENT_CLK_I1]] : i1
+  // CHECK: [[SAMPLE_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[SAMPLE_CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
   // CHECK-NEXT: [[C2:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[C2_INT:%.+]] = moore.logic_to_int [[C2]] : l1
   // CHECK-NEXT: [[CURRENT:%.+]] = moore.to_builtin_int [[C2_INT]] : i1
-  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[CLK_I1]] : i1
-  // CHECK: [[DELAY:%.+]] = ltl.delay {{%.+}}, 1, 0 : i1
-  // CHECK: [[ANTECEDENT:%.+]] = ltl.concat [[CB]], [[DELAY]] : i1, !ltl.sequence
-  // CHECK: [[IMPL:%.+]] = ltl.implication [[ANTECEDENT]], {{%.+}} : !ltl.sequence, i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[IMPL]], posedge {{%.+}} : !ltl.property
-  // CHECK: verif.assert [[PROP]] : !ltl.property
+  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CURRENT]], 1 clk [[SAMPLE_CLK_I1]] : i1
   past_clk: assert property (@(posedge clk_i) clk_i |=> $past(clk_i));
   // Check that the output of past can be used by non-LTL ops
-  // CHECK: [[C1:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
-  // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
+  // CHECK: [[EVENT_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[EVENT_CLK_INT:%.+]] = moore.logic_to_int [[EVENT_CLK]] : l1
+  // CHECK-NEXT: [[EVENT_CLK_I1:%.+]] = moore.to_builtin_int [[EVENT_CLK_INT]] : i1
+  // CHECK-NEXT: [[C1:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[SAMPLE_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK: [[SAMPLE_CLK_I1:%.+]] = moore.to_builtin_int %{{.+}} : i1
   // CHECK-NEXT: [[C2:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[C2_INT:%.+]] = moore.logic_to_int [[C2]] : l1
   // CHECK-NEXT: [[CB:%.+]] = moore.to_builtin_int [[C2_INT]] : i1
-  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CB]], 1 clk [[CLK_I1]] : i1
+  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[CB]], 1 clk [[SAMPLE_CLK_I1]] : i1
   // CHECK-NEXT: [[PAST_INT:%.+]] = moore.from_builtin_int [[PAST]] : i1
   // CHECK-NEXT: [[PAST_LOGIC:%.+]] = moore.int_to_logic [[PAST_INT]] : i1
   // CHECK-NEXT: [[EQ:%.+]] = moore.eq [[C1]], [[PAST_LOGIC]] : l1 -> l1
-  // CHECK: [[EQ_INT:%.+]] = moore.logic_to_int [[EQ]] : l1
-  // CHECK: [[EQ_I1:%.+]] = moore.to_builtin_int [[EQ_INT]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[EQ_I1]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
+  // CHECK: ltl.clocked_atom %{{.+}}, posedge [[EVENT_CLK_I1]] : i1
   past_eq: assert property (@(posedge clk_i) clk_i == $past(clk_i));
   // Test $past on wider bitvectors
-  // CHECK: [[D1:%.+]] = moore.read [[DATAWIRE]] : net<l8>
+  // CHECK: [[EVENT_CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+  // CHECK-NEXT: [[EVENT_CLK_INT:%.+]] = moore.logic_to_int [[EVENT_CLK]] : l1
+  // CHECK-NEXT: [[EVENT_CLK_I1:%.+]] = moore.to_builtin_int [[EVENT_CLK_INT]] : i1
+  // CHECK-NEXT: [[D1:%.+]] = moore.read [[DATAWIRE]] : net<l8>
   // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
   // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
   // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
@@ -669,10 +652,7 @@ module SampleValueBuiltins #() (
   // CHECK-NEXT: [[PAST_INT:%.+]] = moore.from_builtin_int [[PAST]] : i8
   // CHECK-NEXT: [[PAST_LOGIC:%.+]] = moore.int_to_logic [[PAST_INT]] : i8
   // CHECK-NEXT: [[EQ:%.+]] = moore.eq [[D1]], [[PAST_LOGIC]] : l8 -> l1
-  // CHECK: [[EQ_INT:%.+]] = moore.logic_to_int [[EQ]] : l1
-  // CHECK: [[EQ_I1:%.+]] = moore.to_builtin_int [[EQ_INT]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[EQ_I1]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
+  // CHECK: ltl.clocked_atom %{{.+}}, posedge [[EVENT_CLK_I1]] : i1
   past_data: assert property (@(posedge clk_i) data_i == $past(data_i));
 
   // Test $past in a process
@@ -698,8 +678,7 @@ module SampleValueBuiltins #() (
   // CHECK: [[X:%.+]] = moore.constant bX : l1
   // CHECK: [[CEQ:%.+]] = moore.case_eq [[RED]], [[X]] : l1
   // CHECK: [[CEQ_I1:%.+]] = moore.to_builtin_int [[CEQ]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[CEQ_I1]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
+  // CHECK: ltl.clocked_atom [[CEQ_I1]]
   isunknown_data: assert property (@(posedge clk_i) $isunknown(data_i));
 
   // CHECK: [[D:%.+]] = moore.read [[DATAWIRE]] : net<l8>
@@ -719,8 +698,7 @@ module SampleValueBuiltins #() (
   // CHECK: [[RES_INT:%.+]] = moore.from_builtin_int [[MUX]] : i1
   // CHECK: [[RES_LOGIC:%.+]] = moore.int_to_logic [[RES_INT]] : i1
   // CHECK: [[RES_BUILTIN:%.+]] = moore.to_builtin_int [[RES_INT]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[RES_BUILTIN]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
+  // CHECK: ltl.clocked_atom [[RES_BUILTIN]]
   onehot0_data: assert property (@(posedge clk_i) $onehot0(data_i));
 
   // CHECK: [[D:%.+]] = moore.read [[DATAWIRE]] : net<l8>
@@ -742,8 +720,7 @@ module SampleValueBuiltins #() (
   // CHECK: [[RES_INT:%.+]] = moore.from_builtin_int [[MUX]] : i1
   // CHECK: [[RES_LOGIC:%.+]] = moore.int_to_logic [[RES_INT]] : i1
   // CHECK: [[RES_BUILTIN:%.+]] = moore.to_builtin_int [[RES_INT]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[RES_BUILTIN]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
+  // CHECK: ltl.clocked_atom [[RES_BUILTIN]]
   onehot_data: assert property (@(posedge clk_i) $onehot(data_i));
 
   // CHECK: [[D:%.+]] = moore.read [[DATABITWIRE]] : net<i8>
@@ -755,8 +732,7 @@ module SampleValueBuiltins #() (
   // CHECK: [[EQ:%.+]] = comb.icmp eq [[AND]], [[ZERO]] : i8
   // CHECK: [[EQ_INT:%.+]] = moore.from_builtin_int [[EQ]] : i1
   // CHECK: [[EQ_BUILTIN:%.+]] = moore.to_builtin_int [[EQ_INT]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[EQ_BUILTIN]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
+  // CHECK: ltl.clocked_atom [[EQ_BUILTIN]]
   onehot0_bit_data: assert property (@(posedge clk_i) $onehot0(data_bit_i));
 
   // CHECK: [[D:%.+]] = moore.read [[DATABITWIRE]] : net<i8>
@@ -770,8 +746,7 @@ module SampleValueBuiltins #() (
   // CHECK: [[AND2:%.+]] = comb.and [[EQ]], [[NE]] : i1
   // CHECK: [[RES_INT:%.+]] = moore.from_builtin_int [[AND2]] : i1
   // CHECK: [[RES_BUILTIN:%.+]] = moore.to_builtin_int [[RES_INT]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[RES_BUILTIN]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
+  // CHECK: ltl.clocked_atom [[RES_BUILTIN]]
   onehot_bit_data: assert property (@(posedge clk_i) $onehot(data_bit_i));
 
   // CHECK: [[D:%.+]] = moore.read [[DATAWIRE]] : net<l8>
@@ -787,8 +762,6 @@ module SampleValueBuiltins #() (
   // CHECK: [[ZERO:%.+]] = moore.constant 0 : i32
   // CHECK: [[EQ:%.+]] = moore.eq [[SEXT]], [[ZERO]] : i32 -> i1
   // CHECK: [[EQ_I1:%.+]] = moore.to_builtin_int [[EQ]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[EQ_I1]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
   countones_data:
     assert property (@(posedge clk_i) $countones(data_i) == 0);
 
@@ -805,17 +778,17 @@ module SampleValueBuiltins #() (
   // CHECK: [[ZERO:%.+]] = moore.constant 0 : i32
   // CHECK: [[EQ:%.+]] = moore.eq [[SEXT]], [[ZERO]] : i32 -> i1
   // CHECK: [[EQ_I1:%.+]] = moore.to_builtin_int [[EQ]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[EQ_I1]], posedge {{%.+}} : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
   countones_bit_data:
     assert property (@(posedge clk_i) $countones(data_bit_i) == 0);
 endmodule
+// clang-format on
 
 // IEEE 1800-2023 § 16.9.3 "Sampled value functions" with default clocking
 // This is in a separate module to SampleValueBuiltins as default clocking
 // silently propagates to all potential users in the scope.
 // CHECK-LABEL: moore.module @SampleValueBuiltinsDefaultClocking(
 // CHECK-SAME: in [[CLK:%.+]] : !moore.l1
+// clang-format off
 module SampleValueBuiltinsDefaultClocking #() (
     input clk_i,
     input clk2_i,
@@ -845,7 +818,10 @@ module SampleValueBuiltinsDefaultClocking #() (
   assert_past: assert property (data_i == $past(data_i));
 
   // Test overriden clock in an assertion
-  // CHECK: [[D1:%.+]] = moore.read [[DATAWIRE]] : net<l8>
+  // CHECK: [[EVENT_CLK:%.+]] = moore.read [[CLK2WIRE]] : net<l1>
+  // CHECK-NEXT: [[EVENT_CLK_INT:%.+]] = moore.logic_to_int [[EVENT_CLK]] : l1
+  // CHECK-NEXT: [[EVENT_CLK_I1:%.+]] = moore.to_builtin_int [[EVENT_CLK_INT]] : i1
+  // CHECK-NEXT: [[D1:%.+]] = moore.read [[DATAWIRE]] : net<l8>
   // CHECK-NEXT: [[CLK:%.+]] = moore.read [[CLK2WIRE]] : net<l1>
   // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
   // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
@@ -856,13 +832,9 @@ module SampleValueBuiltinsDefaultClocking #() (
   // CHECK-NEXT: [[PAST_INT:%.+]] = moore.from_builtin_int [[PAST]] : i8
   // CHECK-NEXT: [[PAST_LOGIC:%.+]] = moore.int_to_logic [[PAST_INT]] : i8
   // CHECK-NEXT: [[EQ:%.+]] = moore.eq [[D1]], [[PAST_LOGIC]] : l8 -> l1
-  // CHECK: [[EQ_INT:%.+]] = moore.logic_to_int [[EQ]] : l1
-  // CHECK: [[EQ_I1:%.+]] = moore.to_builtin_int [[EQ_INT]] : i1
-  // CHECK: [[ACLK:%.+]] = moore.read [[CLK2WIRE]] : net<l1>
-  // CHECK: [[ACLK_INT:%.+]] = moore.logic_to_int [[ACLK]] : l1
-  // CHECK: [[ACLK_I1:%.+]] = moore.to_builtin_int [[ACLK_INT]] : i1
-  // CHECK: [[PROP:%.+]] = ltl.clock [[EQ_I1]], posedge [[ACLK_I1]] : i1
-  // CHECK: verif.assert [[PROP]] : !ltl.sequence
+  // CHECK-NEXT: [[EQ_INT:%.+]] = moore.logic_to_int [[EQ]] : l1
+  // CHECK-NEXT: [[EQ_I1:%.+]] = moore.to_builtin_int [[EQ_INT]] : i1
+  // CHECK-NEXT: ltl.clocked_atom [[EQ_I1]], posedge [[EVENT_CLK_I1]] : i1
   assert_past_clk2: assert property (@(posedge clk2_i) data_i == $past(data_i));
 
   // Test default clocking inference for $past in a continuous assignment
@@ -913,6 +885,7 @@ module SampleValueBuiltinsDefaultClocking #() (
   logic [7:0] clk2_assign_past;
   always_ff @(posedge clk2_i) clk2_assign_past <= $past(data_i);
 endmodule
+// clang-format on
 
 // IEEE 1800-2023 § 16.9.3 "Sampled value functions" with default clocking
 // outside of procedures
@@ -944,33 +917,38 @@ endmodule
 // number of ticks.
 // CHECK-LABEL: moore.module @PastWithNumberOfTicks(
 module PastWithNumberOfTicks(input logic clk_i, input logic [7:0] data_i);
-  // CHECK: [[CLKWIRE:%.+]] = moore.net name "clk_i" wire : <l1>
-  // CHECK: [[DATAWIRE:%.+]] = moore.net name "data_i" wire : <l8>
-  // CHECK: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
-  // CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
-  // CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
-  // CHECK-NEXT: [[D:%.+]] = moore.read [[DATAWIRE]] : net<l8>
-  // CHECK-NEXT: [[D_INT:%.+]] = moore.logic_to_int [[D]] : l8
-  // CHECK-NEXT: [[DB:%.+]] = moore.to_builtin_int [[D_INT]] : i8
-  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[DB]], 3 clk [[CLK_I1]] : i8
-  // CHECK-NEXT: [[PAST_INT:%.+]] = moore.from_builtin_int [[PAST]] : i8
-  // CHECK-NEXT: moore.int_to_logic [[PAST_INT]] : i8
-  // CHECK: verif.assert
-  past_ticks: assert property (@(posedge clk_i) data_i == $past(data_i, 3));
+// CHECK: [[CLKWIRE:%.+]] = moore.net name "clk_i" wire : <l1>
+// CHECK: [[DATAWIRE:%.+]] = moore.net name "data_i" wire : <l8>
+// CHECK: [[CLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+// CHECK-NEXT: [[CLK_INT:%.+]] = moore.logic_to_int [[CLK]] : l1
+// CHECK-NEXT: [[CLK_I1:%.+]] = moore.to_builtin_int [[CLK_INT]] : i1
+// CHECK: [[PCLK:%.+]] = moore.read [[CLKWIRE]] : net<l1>
+// CHECK-NEXT: [[PCLK_INT:%.+]] = moore.logic_to_int [[PCLK]] : l1
+// CHECK-NEXT: [[PCLK_I1:%.+]] = moore.to_builtin_int [[PCLK_INT]] : i1
+// CHECK-NEXT: [[D:%.+]] = moore.read [[DATAWIRE]] : net<l8>
+// CHECK-NEXT: [[D_INT:%.+]] = moore.logic_to_int [[D]] : l8
+// CHECK-NEXT: [[DB:%.+]] = moore.to_builtin_int [[D_INT]] : i8
+// CHECK-NEXT: [[PAST:%.+]] = ltl.clocked_past [[DB]], 3 clk [[PCLK_I1]] : i8
+// CHECK-NEXT: [[PAST_INT:%.+]] = moore.from_builtin_int [[PAST]] : i8
+// CHECK-NEXT: moore.int_to_logic [[PAST_INT]] : i8
+// CHECK: verif.assert
+past_ticks:
+  assert property (@(posedge clk_i) data_i == $past(data_i, 3));
 endmodule
 
 // CHECK-LABEL: moore.module @SampleValueBuiltinsPacked(
 module SampleValueBuiltinsPacked(input logic clk_i);
   struct packed { logic a; logic [2:0] b; } s;
-  // CHECK: [[SBV:%.+]] = moore.packed_to_sbv {{%.+}} : struct<{a: l1, b: l3}>
-  // CHECK-NEXT: [[INT:%.+]] = moore.logic_to_int [[SBV]] : l4
-  // CHECK-NEXT: [[BUILTIN:%.+]] = moore.to_builtin_int [[INT]] : i4
-  // CHECK-NEXT: [[PAST:%.+]] = ltl.past [[BUILTIN]], 1 clk {{%.+}} : i4
-  // CHECK-NEXT: [[PAST_INT:%.+]] = moore.from_builtin_int [[PAST]] : i4
-  // CHECK-NEXT: [[PAST_LOGIC:%.+]] = moore.int_to_logic [[PAST_INT]] : i4
-  // CHECK-NEXT: moore.sbv_to_packed [[PAST_LOGIC]] : struct<{a: l1, b: l3}>
-  // CHECK: verif.assert
-  past_packed: assert property (@(posedge clk_i) s == $past(s));
+// CHECK: [[SBV:%.+]] = moore.packed_to_sbv {{%.+}} : struct<{a: l1, b: l3}>
+// CHECK-NEXT: [[INT:%.+]] = moore.logic_to_int [[SBV]] : l4
+// CHECK-NEXT: [[BUILTIN:%.+]] = moore.to_builtin_int [[INT]] : i4
+// CHECK-NEXT: [[PAST:%.+]] = ltl.clocked_past [[BUILTIN]], 1 clk {{%.+}} : i4
+// CHECK-NEXT: [[PAST_INT:%.+]] = moore.from_builtin_int [[PAST]] : i4
+// CHECK-NEXT: [[PAST_LOGIC:%.+]] = moore.int_to_logic [[PAST_INT]] : i4
+// CHECK-NEXT: moore.sbv_to_packed [[PAST_LOGIC]] : struct<{a: l1, b: l3}>
+// CHECK: verif.assert
+past_packed:
+  assert property (@(posedge clk_i) s == $past(s));
 endmodule
 
 // CHECK-LABEL: func.func private @BitVectorPackedBuiltins(

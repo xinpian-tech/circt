@@ -21,11 +21,12 @@ public:
   ResultType dispatchLTLVisitor(Operation *op, ExtraArgs... args) {
     auto *thisCast = static_cast<ConcreteType *>(this);
     return TypeSwitch<Operation *, ResultType>(op)
-        .template Case<AndOp, OrOp, DelayOp, ClockedDelayOp, ConcatOp, RepeatOp,
-                       NotOp, ImplicationOp, UntilOp, EventuallyOp, AcceptOnOp,
-                       ClockOp, ClockedAtomOp, IntersectOp,
-                       NonConsecutiveRepeatOp, GoToRepeatOp, BooleanConstantOp,
-                       WeakOp, StrongOp>([&](auto op) -> ResultType {
+        .template Case<AndOp, OrOp, ClockedDelayOp, ConcatOp, ClockedRepeatOp,
+                       NotOp, ImplicationOp, ClockedUntilOp, EventuallyOp,
+                       AcceptOnOp, ClockedEventuallyOp, ClockedAtomOp,
+                       IntersectOp, ClockedNonConsecutiveRepeatOp,
+                       ClockedGoToRepeatOp, BooleanConstantOp, WeakOp,
+                       StrongOp>([&](auto op) -> ResultType {
           return thisCast->visitLTL(op, args...);
         })
         .Default([&](auto) -> ResultType {
@@ -52,20 +53,19 @@ public:
 
   HANDLE(AndOp, Unhandled);
   HANDLE(OrOp, Unhandled);
-  HANDLE(DelayOp, Unhandled);
   HANDLE(ClockedDelayOp, Unhandled);
   HANDLE(ConcatOp, Unhandled);
-  HANDLE(RepeatOp, Unhandled);
+  HANDLE(ClockedRepeatOp, Unhandled);
   HANDLE(NotOp, Unhandled);
   HANDLE(ImplicationOp, Unhandled);
-  HANDLE(UntilOp, Unhandled);
+  HANDLE(ClockedUntilOp, Unhandled);
   HANDLE(EventuallyOp, Unhandled);
   HANDLE(AcceptOnOp, Unhandled);
-  HANDLE(ClockOp, Unhandled);
+  HANDLE(ClockedEventuallyOp, Unhandled);
   HANDLE(ClockedAtomOp, Unhandled);
   HANDLE(IntersectOp, Unhandled);
-  HANDLE(NonConsecutiveRepeatOp, Unhandled);
-  HANDLE(GoToRepeatOp, Unhandled);
+  HANDLE(ClockedNonConsecutiveRepeatOp, Unhandled);
+  HANDLE(ClockedGoToRepeatOp, Unhandled);
   HANDLE(BooleanConstantOp, Unhandled);
   HANDLE(WeakOp, Unhandled);
   HANDLE(StrongOp, Unhandled);

@@ -62,10 +62,12 @@
 // CHECK-NEXT:    [[NOT_RST:%.+]] = comb.xor %rst, %true
 // CHECK-NEXT:    [[RD_EMPTY:%.+]] = comb.and %rdEn, %fifo_empty
 // CHECK-NEXT:    [[RD_OK:%.+]] = comb.xor [[RD_EMPTY]], %true
-// CHECK-NEXT:    verif.clocked_assert [[RD_OK]] if [[NOT_RST]], posedge [[CLK]] label "FIFO empty when read enabled" : i1
+// CHECK-NEXT:    [[RD_PROP:%.+]] = ltl.clocked_atom [[RD_OK]], posedge [[CLK]] : i1
+// CHECK-NEXT:    verif.assert [[RD_PROP]] if [[NOT_RST]] label "FIFO empty when read enabled" : !ltl.sequence
 // CHECK-NEXT:    [[WR_FULL:%.+]] = comb.and %wrEn, %fifo_full
 // CHECK-NEXT:    [[WR_OK:%.+]] = comb.xor [[WR_FULL]], %true
-// CHECK-NEXT:    verif.clocked_assert [[WR_OK]] if [[NOT_RST]], posedge [[CLK]] label "FIFO full when write enabled" : i1
+// CHECK-NEXT:    [[WR_PROP:%.+]] = ltl.clocked_atom [[WR_OK]], posedge [[CLK]] : i1
+// CHECK-NEXT:    verif.assert [[WR_PROP]] if [[NOT_RST]] label "FIFO full when write enabled" : !ltl.sequence
 // CHECK-NEXT:    hw.output %fifo_mem_rdata : i32
 hw.module @fifo1(in %clk : !seq.clock, in %rst : i1, in %in : i32, in %rdEn : i1, in %wrEn : i1, out out : i32) {
   %out, %full, %empty = seq.fifo depth 3 in %in rdEn %rdEn wrEn %wrEn clk %clk rst %rst : i32
@@ -110,8 +112,10 @@ hw.module @fifo1(in %clk : !seq.clock, in %rst : i1, in %in : i32, in %rdEn : i1
 // CHECK-NEXT:    [[AE_DOWN:%.+]] = comb.or %fifo_almost_empty, [[AT_2]]
 // CHECK-NEXT:    [[AE_MUX:%.+]] = comb.mux [[DOWN]], [[AE_DOWN]], %fifo_almost_empty
 // CHECK-NEXT:    [[AE_NEXT]] = comb.mux [[UP]], [[AE_UP]], [[AE_MUX]]
-// CHECK:         verif.clocked_assert
-// CHECK:         verif.clocked_assert
+// CHECK:         ltl.clocked_atom
+// CHECK:         verif.assert
+// CHECK:         ltl.clocked_atom
+// CHECK:         verif.assert
 // CHECK-NEXT:    hw.output %fifo_mem_rdata, %fifo_empty, %fifo_full, %fifo_almost_empty, %fifo_almost_full
 !testType = !hw.array<2xi32>
 hw.module @fifo2(in %clk : !seq.clock, in %rst : i1, in %in : !testType, in %rdEn : i1, in %wrEn : i1, out out: !testType, out empty: i1, out full: i1, out almost_empty : i1, out almost_full : i1) {
