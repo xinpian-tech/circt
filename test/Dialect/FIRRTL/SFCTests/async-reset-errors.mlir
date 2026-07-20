@@ -11,7 +11,7 @@ firrtl.circuit "Foo" {
     %bundle0.a = firrtl.subfield %bundle0[a] : !firrtl.bundle<a: uint<8>>
     firrtl.connect %bundle0.a, %v : !firrtl.uint<8>, !firrtl.uint<8>
     // expected-error @+1 {{has an async reset, but its reset value}}
-    %2 = firrtl.regreset %clock, %reset, %bundle0 : !firrtl.clock, !firrtl.asyncreset, !firrtl.bundle<a: uint<8>>, !firrtl.bundle<a: uint<8>>
+    %2 = firrtl.regreset %clock, %reset, %bundle0 {resetType = 1 : i32} : !firrtl.clock, !firrtl.asyncreset, !firrtl.bundle<a: uint<8>>, !firrtl.bundle<a: uint<8>>
   }
 }
 
@@ -26,7 +26,7 @@ firrtl.circuit "Foo" {
     %bundle1 = firrtl.wire : !firrtl.bundle<a: uint<8>>
     firrtl.connect %bundle1, %bundle0 : !firrtl.bundle<a: uint<8>>, !firrtl.bundle<a: uint<8>>
     // expected-error @+1 {{has an async reset, but its reset value}}
-    %3 = firrtl.regreset %clock, %reset, %bundle1 : !firrtl.clock, !firrtl.asyncreset, !firrtl.bundle<a: uint<8>>, !firrtl.bundle<a: uint<8>>
+    %3 = firrtl.regreset %clock, %reset, %bundle1 {resetType = 1 : i32} : !firrtl.clock, !firrtl.asyncreset, !firrtl.bundle<a: uint<8>>, !firrtl.bundle<a: uint<8>>
   }
 }
 
@@ -39,7 +39,7 @@ firrtl.circuit "Foo" {
     %vector0.a = firrtl.subindex %vector0[0] : !firrtl.vector<uint<8>, 1>
     firrtl.connect %vector0.a, %v : !firrtl.uint<8>, !firrtl.uint<8>
     // expected-error @+1 {{has an async reset, but its reset value}}
-    %4 = firrtl.regreset %clock, %reset, %vector0 : !firrtl.clock, !firrtl.asyncreset, !firrtl.vector<uint<8>, 1>, !firrtl.vector<uint<8>, 1>
+    %4 = firrtl.regreset %clock, %reset, %vector0 {resetType = 1 : i32} : !firrtl.clock, !firrtl.asyncreset, !firrtl.vector<uint<8>, 1>, !firrtl.vector<uint<8>, 1>
   }
 }
 
@@ -54,7 +54,7 @@ firrtl.circuit "Foo" {
     %vector1 = firrtl.wire : !firrtl.vector<uint<8>, 1>
     firrtl.connect %vector1, %vector0 : !firrtl.vector<uint<8>, 1>, !firrtl.vector<uint<8>, 1>
     // expected-error @+1 {{has an async reset, but its reset value}}
-    %5 = firrtl.regreset %clock, %reset, %vector1 : !firrtl.clock, !firrtl.asyncreset, !firrtl.vector<uint<8>, 1>, !firrtl.vector<uint<8>, 1>
+    %5 = firrtl.regreset %clock, %reset, %vector1 {resetType = 1 : i32} : !firrtl.clock, !firrtl.asyncreset, !firrtl.vector<uint<8>, 1>, !firrtl.vector<uint<8>, 1>
   }
 }
 
@@ -74,7 +74,7 @@ firrtl.circuit "Foo" {
     %3 = firrtl.subindex %literal[3] : !firrtl.vector<uint<1>, 4>
     firrtl.connect %3, %c0_ui1 : !firrtl.uint<1>, !firrtl.uint<1>
     // expected-error @+1 {{has an async reset, but its reset value}}
-    %r = firrtl.regreset %clock, %reset, %literal  : !firrtl.clock, !firrtl.asyncreset, !firrtl.vector<uint<1>, 4>, !firrtl.vector<uint<1>, 4>
+    %r = firrtl.regreset %clock, %reset, %literal  {resetType = 1 : i32} : !firrtl.clock, !firrtl.asyncreset, !firrtl.vector<uint<1>, 4>, !firrtl.vector<uint<1>, 4>
     firrtl.connect %r, %x : !firrtl.vector<uint<1>, 4>, !firrtl.vector<uint<1>, 4>
     firrtl.connect %z, %r : !firrtl.vector<uint<1>, 4>, !firrtl.vector<uint<1>, 4>
   }
@@ -93,7 +93,7 @@ firrtl.circuit "Foo"   {
       firrtl.connect %w, %y : !firrtl.uint<1>, !firrtl.uint<1>
     }
     // expected-error @+1 {{has an async reset, but its reset value}}
-    %r = firrtl.regreset %clock, %reset, %w  : !firrtl.clock, !firrtl.asyncreset, !firrtl.uint<1>, !firrtl.uint<1>
+    %r = firrtl.regreset %clock, %reset, %w  {resetType = 1 : i32} : !firrtl.clock, !firrtl.asyncreset, !firrtl.uint<1>, !firrtl.uint<1>
     firrtl.connect %r, %x : !firrtl.uint<1>, !firrtl.uint<1>
     firrtl.connect %z, %r : !firrtl.uint<1>, !firrtl.uint<1>
   }
