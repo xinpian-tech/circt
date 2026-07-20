@@ -450,7 +450,7 @@ struct InstanceOpConversion : public OpConversionPattern<InstanceOp> {
         rewriter, op.getLoc(), op.getResultTypes(), instName, moduleName,
         op.getInputs(), op.getInputNamesAttr(), op.getOutputNamesAttr(),
         /*parameters=*/rewriter.getArrayAttr({}), /*inner_sym=*/nullptr,
-        /*doNotPrint=*/nullptr);
+        /*doNotPrint=*/nullptr, /*comment=*/nullptr);
     if (ArrayAttr svAttrs = sv::getSVAttributes(op))
       sv::setSVAttributes(instOp, svAttrs);
 
@@ -2401,7 +2401,8 @@ struct HWInstanceOpConversion : public OpConversionPattern<hw::InstanceOp> {
     auto newInst = rewriter.replaceOpWithNewOp<hw::InstanceOp>(
         op, convResTypes, op.getInstanceNameAttr(), op.getModuleNameAttr(),
         adaptor.getOperands(), op.getArgNamesAttr(), op.getResultNamesAttr(),
-        op.getParametersAttr(), op.getInnerSymAttr(), op.getDoNotPrintAttr());
+        op.getParametersAttr(), op.getInnerSymAttr(), op.getDoNotPrintAttr(),
+        op.getCommentAttr());
     if (svAttrs)
       sv::setSVAttributes(newInst, svAttrs);
 

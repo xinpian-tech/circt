@@ -413,12 +413,14 @@ static void printImplicitVarInitType(OpAsmPrinter &p, Operation *op,
 
 void VarOp::build(OpBuilder &builder, OperationState &odsState,
                   Type elementType, StringAttr name, hw::InnerSymAttr innerSym,
-                  Value initValue) {
+                  Value initValue, StringAttr comment) {
 
   auto &props = odsState.getOrAddProperties<Properties>();
   props.name = name ? name : builder.getStringAttr("");
   if (innerSym)
     props.inner_sym = innerSym;
+  if (comment)
+    props.comment = comment;
   odsState.addTypes(VarType::get(elementType));
   if (initValue)
     odsState.addOperands(initValue);
@@ -460,13 +462,15 @@ static void printImplicitInitType(OpAsmPrinter &p, Operation *op,
 
 void RegOp::build(OpBuilder &builder, OperationState &odsState,
                   Type elementType, StringAttr name, hw::InnerSymAttr innerSym,
-                  mlir::Value initValue) {
+                  mlir::Value initValue, StringAttr comment) {
   if (!name)
     name = builder.getStringAttr("");
   odsState.addAttribute("name", name);
   if (innerSym)
     odsState.addAttribute(hw::InnerSymbolTable::getInnerSymbolAttrName(),
                           innerSym);
+  if (comment)
+    odsState.addAttribute(getCommentAttrName(odsState.name), comment);
   odsState.addTypes(hw::InOutType::get(elementType));
   if (initValue)
     odsState.addOperands(initValue);
@@ -513,13 +517,15 @@ LogicalResult RegOp::canonicalize(RegOp op, PatternRewriter &rewriter) {
 
 void LogicOp::build(OpBuilder &builder, OperationState &odsState,
                     Type elementType, StringAttr name,
-                    hw::InnerSymAttr innerSym) {
+                    hw::InnerSymAttr innerSym, StringAttr comment) {
   if (!name)
     name = builder.getStringAttr("");
   odsState.addAttribute("name", name);
   if (innerSym)
     odsState.addAttribute(hw::InnerSymbolTable::getInnerSymbolAttrName(),
                           innerSym);
+  if (comment)
+    odsState.addAttribute(getCommentAttrName(odsState.name), comment);
   odsState.addTypes(hw::InOutType::get(elementType));
 }
 
@@ -1870,23 +1876,26 @@ LogicalResult ReadInterfaceSignalOp::verify() {
 
 static void buildWire(OpBuilder &builder, OperationState &odsState,
                       Type resultType, StringAttr name,
-                      hw::InnerSymAttr innerSym) {
+                      hw::InnerSymAttr innerSym, StringAttr comment) {
   if (!name)
     name = builder.getStringAttr("");
   if (innerSym)
     odsState.addAttribute(hw::InnerSymbolTable::getInnerSymbolAttrName(),
                           innerSym);
+  if (comment)
+    odsState.addAttribute(WireOp::getCommentAttrName(odsState.name), comment);
 
   odsState.addAttribute("name", name);
   odsState.addTypes(resultType);
 }
 
 void WireOp::build(OpBuilder &builder, OperationState &odsState, Type type,
-                   StringAttr name, hw::InnerSymAttr innerSym) {
+                   StringAttr name, hw::InnerSymAttr innerSym,
+                   StringAttr comment) {
   if (isa<InOutType, NetType>(type))
-    buildWire(builder, odsState, type, name, innerSym);
+    buildWire(builder, odsState, type, name, innerSym, comment);
   else
-    buildWire(builder, odsState, InOutType::get(type), name, innerSym);
+    buildWire(builder, odsState, InOutType::get(type), name, innerSym, comment);
 }
 
 /// Suggest a name for each result value based on the saved result names
@@ -1935,6 +1944,13 @@ LogicalResult WireOp::canonicalize(WireOp wire, PatternRewriter &rewriter) {
 
     write = assign;
   }
+
+  // A comment is not a liveness root, so a declaration with no reads may still
+  // be removed. If reads exist, replacing them with the connected value would
+  // eliminate the only valid carrier for the comment.
+  auto comment = wire.getCommentAttr();
+  if (!reads.empty() && comment && !comment.getValue().empty())
+    return failure();
 
   Value connected;
   if (!write) {

@@ -88,6 +88,8 @@ bool HWLegalizeModulesPass::lowerArrayVar(DeclOp declOp) {
   for (size_t i = 0, e = ty.getNumElements(); i < e; i++) {
     auto loc = declOp.getLoc();
     auto element = DeclOp::create(builder, loc, ty.getElementType());
+    if (auto comment = declOp.getCommentAttr())
+      element.setCommentAttr(comment);
     if (auto nameAttr = declOp->template getAttrOfType<StringAttr>(name)) {
       element.setNameAttr(
           StringAttr::get(declOp.getContext(), nameAttr.getValue()));

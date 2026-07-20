@@ -15,11 +15,11 @@ hw.module.extern @i0SenderReceiver(in %in: !esi.channel<i0, ValidReady>, out out
 
 hw.module @test(in %clk: !seq.clock, in %rst:i1) {
 
-  %esiChan2, %0 = hw.instance "sender2" @Sender(clk: %clk: !seq.clock) -> (x: !esi.channel<i4, ValidReady>, y: i8)
+  %esiChan2, %0 = hw.instance "sender2" @Sender(clk: %clk: !seq.clock) -> (x: !esi.channel<i4, ValidReady>, y: i8) {comment = "ESI instance"}
   %bufferedChan2 = esi.buffer %clk, %rst, %esiChan2 { stages = 4 } : !esi.channel<i4, ValidReady> -> !esi.channel<i4, ValidReady>
   hw.instance "recv2" @Reciever (a: %bufferedChan2: !esi.channel<i4, ValidReady>, clk: %clk: !seq.clock) -> ()
 
-  // CHECK:      %sender2.x, %sender2.y = hw.instance "sender2" @Sender(clk: %clk: !seq.clock) -> (x: !esi.channel<i4, ValidReady>, y: i8)
+  // CHECK:      %sender2.x, %sender2.y = hw.instance "sender2" @Sender(clk: %clk: !seq.clock) -> (x: !esi.channel<i4, ValidReady>, y: i8) {comment = "ESI instance"}
   // CHECK-NEXT:  %0 = esi.stage %clk, %rst, %sender2.x : !esi.channel<i4, ValidReady>
   // CHECK-NEXT:  %1 = esi.stage %clk, %rst, %0 : !esi.channel<i4, ValidReady>
   // CHECK-NEXT:  %2 = esi.stage %clk, %rst, %1 : !esi.channel<i4, ValidReady>

@@ -880,11 +880,12 @@ static void applyWireLowerings(Block &block,
     if (isProceduralRegion) {
       decl =
           sv::VarOp::create(builder, hwWireOp.getType(), hwWireOp.getNameAttr(),
-                            hwWireOp.getInnerSymAttr());
+                            hwWireOp.getInnerSymAttr(), /*init=*/Value{},
+                            hwWireOp.getCommentAttr());
     } else {
-      decl = sv::WireOp::create(builder, sv::NetType::get(hwWireOp.getType()),
-                                hwWireOp.getNameAttr(),
-                                hwWireOp.getInnerSymAttr());
+      decl = sv::WireOp::create(
+          builder, sv::NetType::get(hwWireOp.getType()), hwWireOp.getNameAttr(),
+          hwWireOp.getInnerSymAttr(), hwWireOp.getCommentAttr());
     }
 
     // Carry attributes over to the lowered operation.
