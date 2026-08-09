@@ -57,8 +57,8 @@ public:
             LTLClockedRepeatIntrinsicOp, LTLClockedGoToRepeatIntrinsicOp,
             LTLClockedNonConsecutiveRepeatIntrinsicOp, LTLNotIntrinsicOp,
             LTLImplicationIntrinsicOp, LTLClockedUntilIntrinsicOp,
-            LTLEventuallyIntrinsicOp, LTLAcceptOnIntrinsicOp,
-            LTLClockedEventuallyIntrinsicOp, LTLPastIntrinsicOp,
+            LTLAcceptOnIntrinsicOp, LTLClockedEventuallyIntrinsicOp,
+            LTLClockedPastIntrinsicOp,
             Mux2CellIntrinsicOp, Mux4CellIntrinsicOp, HasBeenResetIntrinsicOp,
             // Miscellaneous.
             BitsPrimOp, HeadPrimOp, MuxPrimOp, PadPrimOp, ShlPrimOp, ShrPrimOp,
@@ -195,10 +195,9 @@ public:
   HANDLE(LTLNotIntrinsicOp, Unhandled);
   HANDLE(LTLImplicationIntrinsicOp, Unhandled);
   HANDLE(LTLClockedUntilIntrinsicOp, Unhandled);
-  HANDLE(LTLEventuallyIntrinsicOp, Unhandled);
   HANDLE(LTLAcceptOnIntrinsicOp, Unhandled);
   HANDLE(LTLClockedEventuallyIntrinsicOp, Unhandled);
-  HANDLE(LTLPastIntrinsicOp, Unhandled);
+  HANDLE(LTLClockedPastIntrinsicOp, Unhandled);
   HANDLE(Mux4CellIntrinsicOp, Unhandled);
   HANDLE(Mux2CellIntrinsicOp, Unhandled);
   HANDLE(HasBeenResetIntrinsicOp, Unhandled);
