@@ -217,13 +217,8 @@ struct AssertionExprVisitor {
       return ltl::IntersectOp::create(builder, loc,
                                       SmallVector<Value, 2>{combined, rhs});
     }
-    case BinaryAssertionOperator::Iff: {
-      auto ored = ltl::OrOp::create(builder, loc, operands);
-      auto notOred = ltl::NotOp::create(builder, loc, ored);
-      auto anded = ltl::AndOp::create(builder, loc, operands);
-      return ltl::OrOp::create(builder, loc,
-                               SmallVector<Value, 2>{notOred, anded});
-    }
+    case BinaryAssertionOperator::Iff:
+      return ltl::IffOp::create(builder, loc, lhs, rhs);
     case BinaryAssertionOperator::Until:
       return ltl::UntilOp::create(builder, loc, operands);
     case BinaryAssertionOperator::UntilWith: {
@@ -233,11 +228,8 @@ struct AssertionExprVisitor {
       return ltl::OrOp::create(builder, loc,
                                SmallVector<Value, 2>{notUntil, andOp});
     }
-    case BinaryAssertionOperator::Implies: {
-      auto notLhs = ltl::NotOp::create(builder, loc, lhs);
-      return ltl::OrOp::create(builder, loc,
-                               SmallVector<Value, 2>{notLhs, rhs});
-    }
+    case BinaryAssertionOperator::Implies:
+      return ltl::ImpliesOp::create(builder, loc, lhs, rhs);
     case BinaryAssertionOperator::OverlappedImplication:
       return ltl::ImplicationOp::create(builder, loc, operands);
     case BinaryAssertionOperator::NonOverlappedImplication: {

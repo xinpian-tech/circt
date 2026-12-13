@@ -2965,10 +2965,7 @@ module ConcurrentAssert(input clk);
   // CHECK: [[READ_B:%.+]] = moore.read [[B]] : ref<l1>
   // CHECK: [[READ_B_INT:%.+]] = moore.logic_to_int [[READ_B]] : l1
   // CHECK: [[CONV_B:%.+]] = moore.to_builtin_int [[READ_B_INT]] : i1
-  // CHECK: [[OR_OP:%.+]] = ltl.or [[CONV_A]], [[CONV_B]] : i1, i1
-  // CHECK: [[NOT_OP:%.+]] = ltl.not [[OR_OP]] : i1
-  // CHECK: [[AND_OP:%.+]] = ltl.and [[CONV_A]], [[CONV_B]] : i1, i1
-  // CHECK: [[IFF:%.+]] = ltl.or [[NOT_OP]], [[AND_OP]] : !ltl.property, i1
+  // CHECK: [[IFF:%.+]] = ltl.iff [[CONV_A]], [[CONV_B]] : i1, i1
   // CHECK: [[READ_CLK:%.+]] = moore.read [[CLK]] : net<l1>
   // CHECK: [[READ_CLK_INT:%.+]] = moore.logic_to_int [[READ_CLK]] : l1
   // CHECK: [[CONV_CLK:%.+]] = moore.to_builtin_int [[READ_CLK_INT]] : i1
@@ -3013,12 +3010,11 @@ module ConcurrentAssert(input clk);
   // CHECK: [[READ_B:%.+]] = moore.read [[B]] : ref<l1>
   // CHECK: [[READ_B_INT:%.+]] = moore.logic_to_int [[READ_B]] : l1
   // CHECK: [[CONV_B:%.+]] = moore.to_builtin_int [[READ_B_INT]] : i1
-  // CHECK: [[NOT_OP:%.+]] = ltl.not [[CONV_A]] : i1
-  // CHECK: [[OR_OP:%.+]] = ltl.or [[NOT_OP]], [[CONV_B]] : !ltl.property, i1
+  // CHECK: [[IMPLIES_OP:%.+]] = ltl.implies [[CONV_A]], [[CONV_B]] : i1, i1
   // CHECK: [[READ_CLK:%.+]] = moore.read [[CLK]] : net<l1>
   // CHECK: [[READ_CLK_INT:%.+]] = moore.logic_to_int [[READ_CLK]] : l1
   // CHECK: [[CONV_CLK:%.+]] = moore.to_builtin_int [[READ_CLK_INT]] : i1
-  // CHECK: [[CLK_OP:%.+]] = ltl.clock [[OR_OP]], posedge [[CONV_CLK]] : !ltl.property
+  // CHECK: [[CLK_OP:%.+]] = ltl.clock [[IMPLIES_OP]], posedge [[CONV_CLK]] : !ltl.property
   // CHECK: verif.assert [[CLK_OP]] : !ltl.property
   assert property (@(posedge clk) a implies b);
 
