@@ -113,6 +113,43 @@ struct LTLImplicationConversion
   }
 };
 
+struct LTLImpliesConversion : public OpConversionPattern<ltl::ImpliesOp> {
+  using OpConversionPattern<ltl::ImpliesOp>::OpConversionPattern;
+
+  LogicalResult
+  matchAndRewrite(ltl::ImpliesOp op, OpAdaptor adaptor,
+                  ConversionPatternRewriter &rewriter) const override {
+    // Can only lower boolean implies to comb ops.
+    if (!isa<IntegerType>(op.getLhs().getType()) ||
+        !isa<IntegerType>(op.getRhs().getType()))
+      return failure();
+    auto loc = op.getLoc();
+    auto notLhs = comb::createOrFoldNot(rewriter, loc, adaptor.getLhs());
+    auto orOp = comb::OrOp::create(rewriter, loc, notLhs, adaptor.getRhs());
+    rewriter.replaceOp(op, orOp);
+    return success();
+  }
+};
+
+struct LTLIffConversion : public OpConversionPattern<ltl::IffOp> {
+  using OpConversionPattern<ltl::IffOp>::OpConversionPattern;
+
+  LogicalResult
+  matchAndRewrite(ltl::IffOp op, OpAdaptor adaptor,
+                  ConversionPatternRewriter &rewriter) const override {
+    // Can only lower boolean iff to comb ops.
+    if (!isa<IntegerType>(op.getLhs().getType()) ||
+        !isa<IntegerType>(op.getRhs().getType()))
+      return failure();
+    auto loc = op.getLoc();
+    auto xorOp =
+        comb::XorOp::create(rewriter, loc, adaptor.getLhs(), adaptor.getRhs());
+    auto eqOp = comb::createOrFoldNot(rewriter, loc, xorOp);
+    rewriter.replaceOp(op, eqOp);
+    return success();
+  }
+};
+
 struct LTLNotConversion : public OpConversionPattern<ltl::NotOp> {
   using OpConversionPattern<ltl::NotOp>::OpConversionPattern;
 
@@ -308,6 +345,8 @@ void LowerLTLToCorePass::runOnOperation() {
         [](Value operand) { return !isa<IntegerType>(operand.getType()); });
   };
   target.addDynamicallyLegalOp<ltl::ImplicationOp>(isLegal);
+  target.addDynamicallyLegalOp<ltl::ImpliesOp>(isLegal);
+  target.addDynamicallyLegalOp<ltl::IffOp>(isLegal);
   target.addDynamicallyLegalOp<ltl::NotOp>(isLegal);
   target.addDynamicallyLegalOp<ltl::AndOp>(isLegal);
   target.addDynamicallyLegalOp<ltl::OrOp>(isLegal);
@@ -349,9 +388,9 @@ void LowerLTLToCorePass::runOnOperation() {
   // Create the operation rewrite patters
   RewritePatternSet patterns(&getContext());
   patterns.add<HasBeenResetOpConversion, LTLImplicationConversion,
-               LTLNotConversion, LTLAndOpConversion, LTLOrOpConversion,
-               LTLIntersectOpConversion, LTLPastOpConversion>(
-      converter, patterns.getContext());
+               LTLImpliesConversion, LTLIffConversion, LTLNotConversion,
+               LTLAndOpConversion, LTLOrOpConversion, LTLIntersectOpConversion,
+               LTLPastOpConversion>(converter, patterns.getContext());
   // Apply the conversions
   if (failed(
           applyPartialConversion(getOperation(), target, std::move(patterns))))
