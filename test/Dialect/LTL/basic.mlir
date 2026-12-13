@@ -64,6 +64,14 @@ ltl.concat %s : !ltl.sequence
 ltl.concat %s, %s : !ltl.sequence, !ltl.sequence
 ltl.concat %s, %s, %s : !ltl.sequence, !ltl.sequence, !ltl.sequence
 
+// CHECK: ltl.clocked_concat posedge {{%.+}}, {{%.+}}, {{%.+}} : !ltl.sequence, !ltl.sequence
+ltl.clocked_concat posedge %clk, %s, %s : !ltl.sequence, !ltl.sequence
+
+// CHECK: ltl.weak {{%.+}} : !ltl.sequence
+// CHECK: ltl.strong {{%.+}} : !ltl.sequence
+ltl.weak %s : !ltl.sequence
+ltl.strong %s : !ltl.sequence
+
 // CHECK: ltl.clocked_repeat {{%.+}}, posedge {{%.+}}, 2, 2 : !ltl.sequence
 %cr = ltl.clocked_repeat %s, posedge %true, 2, 2 : !ltl.sequence
 

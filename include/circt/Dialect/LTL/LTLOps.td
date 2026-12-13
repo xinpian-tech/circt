@@ -264,6 +264,25 @@ def ConcatOp : LTLOp<"concat", [Pure]> {
   }];
 }
 
+def ClockedConcatOp : LTLOp<"clocked_concat", [Pure]> {
+  let arguments = (ins ClockEdgeAttr:$edge, I1:$clock,
+                       Variadic<LTLAnySequenceType>:$inputs);
+  let results = (outs LTLSequenceType:$result);
+  let assemblyFormat = [{
+    $edge $clock `,` $inputs attr-dict `:` type($inputs)
+  }];
+
+  let summary = "Concatenate sequences under a common explicit clock.";
+  let description = [{
+    Concatenates all of the `$inputs` sequences sequentially under a single
+    shared clocking event (`$edge` of `$clock`). Produced by
+    `--ltl-canonicalize-clocks` when every operand of an `ltl.concat` shares
+    the same canonical clock event, preserving single-clock SVA concatenation
+    semantics (including nullable left-hand operands such as `a[*0:1] ##1 b`)
+    explicitly in IR for downstream passes and `ExportVerilog`.
+  }];
+}
+
 def ClockedRepeatOp : LTLOp<"clocked_repeat", [Pure]> {
   let arguments = (ins LTLAnySequenceType:$input, ClockEdgeAttr:$edge, I1:$clock,
                        I64Attr:$base, OptionalAttr<I64Attr>:$more);

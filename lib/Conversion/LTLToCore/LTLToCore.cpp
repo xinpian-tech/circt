@@ -637,6 +637,33 @@ lowerSequence( // NOLINT(misc-no-recursion): Walks an acyclic LTL expression.
     return result;
   }
 
+  if (auto concat = sequence.getDefiningOp<ltl::ClockedConcatOp>()) {
+    if (concat.getInputs().empty()) {
+      auto trueValue =
+          hw::ConstantOp::create(builder, loc, builder.getI1Type(), 1);
+      return LoweredSequence{{{{}, trueValue, {}}}};
+    }
+    ClockEvent clockEvent{concat.getClock(), concat.getEdge(), concat};
+    auto current =
+        lowerSequence(sampledAtoms, pastValues, concat.getInputs().front(),
+                      builder, clockEvent);
+    if (failed(current))
+      return failure();
+
+    for (auto input : concat.getInputs().drop_front()) {
+      auto next =
+          lowerSequence(sampledAtoms, pastValues, input, builder, clockEvent);
+      if (failed(next))
+        return failure();
+      auto combined =
+          concatSequences(*current, *next, {}, pastValues, builder, concat);
+      if (failed(combined))
+        return failure();
+      current = std::move(*combined);
+    }
+    return *current;
+  }
+
   if (auto concat = sequence.getDefiningOp<ltl::ConcatOp>()) {
     if (concat.getInputs().empty()) {
       auto trueValue =
@@ -912,7 +939,7 @@ static bool isTemporalLTLValue(Value value, DenseSet<Value> &visited) {
     return false;
 
   if (isa<ltl::ClockedAtomOp, ltl::ClockedDelayOp, ltl::ClockedRepeatOp,
-          ltl::ConcatOp>(op))
+          ltl::ConcatOp, ltl::ClockedConcatOp>(op))
     return true;
 
   if (auto implication = dyn_cast<ltl::ImplicationOp>(op))

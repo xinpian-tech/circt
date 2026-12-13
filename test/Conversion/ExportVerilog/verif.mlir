@@ -454,14 +454,24 @@ hw.module @LivenessExample(in %clock: i1, in %reset: i1, in %isLive: i1) {
   sv.assert_property %liveness_after_reset disable_iff %reset : !ltl.property
   sv.assume_property %liveness_after_reset disable_iff %reset : !ltl.property
 
-  // CHECK: assert property (disable iff (reset) (@(posedge clock) isLive) ##0 (@(posedge clock) ##1 _GEN) |-> (@(posedge clock) s_eventually isLive));
-  // CHECK-NEXT: assume property (disable iff (reset) (@(posedge clock) isLive) ##0 (@(posedge clock) ##1 _GEN) |-> (@(posedge clock) s_eventually isLive));
+  // CHECK: assert property (disable iff (reset) (@(posedge clock) isLive ##1 _GEN) |-> (@(posedge clock) s_eventually isLive));
+  // CHECK-NEXT: assume property (disable iff (reset) (@(posedge clock) isLive ##1 _GEN) |-> (@(posedge clock) s_eventually isLive));
   %clockedNotLive = ltl.clocked_atom %not_isLive, posedge %clock : i1
   %4 = ltl.clocked_delay %clockedNotLive, posedge %clock, 1, 0 : !ltl.sequence
   %5 = ltl.concat %clockedLive, %4 : !ltl.sequence, !ltl.sequence
   %liveness_after_fall = ltl.implication %5, %1 : !ltl.sequence, !ltl.property
   sv.assert_property %liveness_after_fall disable_iff %reset : !ltl.property
   sv.assume_property %liveness_after_fall disable_iff %reset : !ltl.property
+
+  // Common-clock sequence concat hoisting preserves nullable LHS paths.
+  // CHECK: assert property ((@(posedge clock) isLive[*0:1] ##1 1'h1) |-> (@(posedge clock) reset));
+  %c1 = ltl.clocked_atom %true, posedge %clock : i1
+  %cr = ltl.clocked_atom %reset, posedge %clock : i1
+  %repNull = ltl.clocked_repeat %clockedLive, posedge %clock, 0, 1 : !ltl.sequence
+  %d1 = ltl.clocked_delay %c1, posedge %clock, 1, 0 : !ltl.sequence
+  %catNull = ltl.concat %repNull, %d1 : !ltl.sequence, !ltl.sequence
+  %impNull = ltl.implication %catNull, %cr : !ltl.sequence, !ltl.sequence
+  sv.assert_property %impNull : !ltl.property
 }
 
 // https://github.com/llvm/circt/issues/5763

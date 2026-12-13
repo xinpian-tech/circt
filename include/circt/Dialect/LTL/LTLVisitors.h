@@ -21,12 +21,12 @@ public:
   ResultType dispatchLTLVisitor(Operation *op, ExtraArgs... args) {
     auto *thisCast = static_cast<ConcreteType *>(this);
     return TypeSwitch<Operation *, ResultType>(op)
-        .template Case<AndOp, OrOp, ClockedDelayOp, ConcatOp, ClockedRepeatOp,
-                       NotOp, ImplicationOp, ClockedUntilOp, AcceptOnOp,
-                       ClockedEventuallyOp, ClockedAtomOp, IntersectOp,
-                       ClockedNonConsecutiveRepeatOp, ClockedGoToRepeatOp,
-                       BooleanConstantOp, WeakOp, StrongOp>(
-            [&](auto op) -> ResultType {
+        .template Case<AndOp, OrOp, ClockedDelayOp, ConcatOp, ClockedConcatOp,
+                       ClockedRepeatOp, NotOp, ImplicationOp, ClockedUntilOp,
+                       AcceptOnOp, ClockedEventuallyOp, ClockedAtomOp,
+                       IntersectOp, ClockedNonConsecutiveRepeatOp,
+                       ClockedGoToRepeatOp, BooleanConstantOp, WeakOp,
+                       StrongOp>([&](auto op) -> ResultType {
           return thisCast->visitLTL(op, args...);
         })
         .Default([&](auto) -> ResultType {
@@ -55,6 +55,7 @@ public:
   HANDLE(OrOp, Unhandled);
   HANDLE(ClockedDelayOp, Unhandled);
   HANDLE(ConcatOp, Unhandled);
+  HANDLE(ClockedConcatOp, Unhandled);
   HANDLE(ClockedRepeatOp, Unhandled);
   HANDLE(NotOp, Unhandled);
   HANDLE(ImplicationOp, Unhandled);

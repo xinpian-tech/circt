@@ -627,3 +627,16 @@ hw.module @SameI1Clock(in %clock : i1, in %a : i1, in %b : i1) {
   verif.assert %3 : !ltl.property
   hw.output
 }
+
+// CHECK-LABEL: hw.module @ClockedConcat(
+// CHECK:         seq.compreg
+// CHECK:         verif.assert %{{.+}} label "clocked_concat" : i1
+// CHECK-NOT:     ltl.
+hw.module @ClockedConcat(in %clock : !seq.clock, in %a : i1, in %b : i1) {
+  %0 = seq.from_clock %clock
+  %1 = ltl.clocked_atom %a, posedge %0 : i1
+  %2 = ltl.clocked_delay %b, posedge %0, 1, 0 : i1
+  %3 = ltl.clocked_concat posedge %0, %1, %2 : !ltl.sequence, !ltl.sequence
+  verif.assert %3 label "clocked_concat" : !ltl.sequence
+  hw.output
+}

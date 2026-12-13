@@ -21,6 +21,7 @@ add_circt_translation_library(CIRCTExportVerilog
   CIRCTEmit
   CIRCTHW
   CIRCTLTL
+  CIRCTLTLTransforms
   CIRCTOM
   CIRCTSupport
   CIRCTSV

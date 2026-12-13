@@ -25,6 +25,7 @@
 #include "circt/Dialect/HW/HWOps.h"
 #include "circt/Dialect/HW/HWTypes.h"
 #include "circt/Dialect/HW/HWVisitors.h"
+#include "circt/Dialect/LTL/LTLPasses.h"
 #include "circt/Dialect/LTL/LTLVisitors.h"
 #include "circt/Dialect/OM/OMOps.h"
 #include "circt/Dialect/SV/DPITypeInfo.h"
@@ -3737,6 +3738,7 @@ private:
   EmittedProperty visitLTL(ltl::IntersectOp op);
   EmittedProperty visitLTL(ltl::ClockedDelayOp op);
   EmittedProperty visitLTL(ltl::ConcatOp op);
+  EmittedProperty visitLTL(ltl::ClockedConcatOp op);
   EmittedProperty visitLTL(ltl::ClockedRepeatOp op);
   EmittedProperty visitLTL(ltl::ClockedGoToRepeatOp op);
   EmittedProperty visitLTL(ltl::ClockedNonConsecutiveRepeatOp op);
@@ -3998,6 +4000,13 @@ void PropertyEmitter::emitLTLConcat(ValueRange inputs) {
 EmittedProperty PropertyEmitter::visitLTL(ltl::ConcatOp op) {
   emitLTLConcat(op.getInputs());
   return {PropertyPrecedence::Concat};
+}
+
+EmittedProperty PropertyEmitter::visitLTL(ltl::ClockedConcatOp op) {
+  return emitClocked(op.getEdge(), op.getClock(), [&] {
+    emitLTLConcat(op.getInputs());
+    return EmittedProperty{PropertyPrecedence::Concat};
+  });
 }
 
 EmittedProperty PropertyEmitter::visitLTL(ltl::ClockedRepeatOp op) {
@@ -7647,6 +7656,7 @@ struct ExportVerilogPass
     mlir::OpPassManager preparePM("builtin.module");
     preparePM.addPass(createLegalizeAnonEnums());
     auto &modulePM = preparePM.nestAny();
+    modulePM.addPass(ltl::createCanonicalizeLTLClocksPass());
     modulePM.addPass(createPrepareForEmission());
     if (failed(runPipeline(preparePM, getOperation())))
       return signalPassFailure();
@@ -7826,6 +7836,7 @@ struct ExportSplitVerilogPass
     mlir::OpPassManager preparePM("builtin.module");
 
     auto &modulePM = preparePM.nest<hw::HWModuleOp>();
+    modulePM.addPass(ltl::createCanonicalizeLTLClocksPass());
     modulePM.addPass(createPrepareForEmission());
     if (failed(runPipeline(preparePM, getOperation())))
       return signalPassFailure();
