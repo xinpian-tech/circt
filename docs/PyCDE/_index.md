@@ -8,17 +8,13 @@ vast majority of the work is done by CIRCT.
 ## Installation
 
 Because PyCDE is rapidly evolving, we recommend always using the latest
-pre-release. New packages are posted nightly if there have been updates (and so
-long as the build and CI are working).
+pre-release. New packages are posted with PyCDE releases.
 
 ```
 pip install pycde --pre
 ```
 
 or [compile it yourself](compiling.md) (not recommended).
-
-See the [PyCDE changelog](https://github.com/llvm/circt/blob/main/frontends/PyCDE/CHANGELOG.md)
-for release notes and breaking changes.
 
 ## Hello world!
 
