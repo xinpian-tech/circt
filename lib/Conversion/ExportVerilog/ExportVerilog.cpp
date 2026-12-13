@@ -3757,6 +3757,8 @@ private:
   EmittedProperty visitLTL(ltl::NonConsecutiveRepeatOp op);
   EmittedProperty visitLTL(ltl::NotOp op);
   EmittedProperty visitLTL(ltl::ImplicationOp op);
+  EmittedProperty visitLTL(ltl::ImpliesOp op);
+  EmittedProperty visitLTL(ltl::IffOp op);
   EmittedProperty visitLTL(ltl::UntilOp op);
   EmittedProperty visitLTL(ltl::EventuallyOp op);
   EmittedProperty visitLTL(ltl::AcceptOnOp op);
@@ -4104,6 +4106,23 @@ EmittedProperty PropertyEmitter::visitLTL(ltl::ImplicationOp op) {
   }
   emitNestedProperty(op.getConsequent(), PropertyPrecedence::Implication);
   return {PropertyPrecedence::Implication};
+}
+
+EmittedProperty PropertyEmitter::visitLTL(ltl::ImpliesOp op) {
+  // IEEE 1800-2023 Table 16-3: `implies` is right-associative at `Until`
+  // precedence; parenthesize left-hand `implies`/`until` to preserve grouping.
+  emitNestedProperty(op.getLhs(), PropertyPrecedence::Iff);
+  ps << PP::space << "implies" << PP::space;
+  emitNestedProperty(op.getRhs(), PropertyPrecedence::Until);
+  return {PropertyPrecedence::Until};
+}
+
+EmittedProperty PropertyEmitter::visitLTL(ltl::IffOp op) {
+  // IEEE 1800-2023 Table 16-3: `iff` is right-associative at `Iff` precedence.
+  emitNestedProperty(op.getLhs(), PropertyPrecedence::Or);
+  ps << PP::space << "iff" << PP::space;
+  emitNestedProperty(op.getRhs(), PropertyPrecedence::Iff);
+  return {PropertyPrecedence::Iff};
 }
 
 EmittedProperty PropertyEmitter::visitLTL(ltl::UntilOp op) {

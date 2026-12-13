@@ -464,6 +464,41 @@ def ImplicationOp : LTLOp<"implication", [Pure]> {
   }];
 }
 
+def ImpliesOp : LTLOp<"implies", [Pure]> {
+  let arguments = (ins LTLAnyPropertyType:$lhs,
+                       LTLAnyPropertyType:$rhs);
+  let results = (outs LTLPropertyType:$result);
+  let assemblyFormat = [{
+    operands attr-dict `:` type(operands)
+  }];
+
+  let summary = "Property logical implication (`implies`).";
+  let description = [{
+    Checks that if `$lhs` holds, then `$rhs` also holds starting at the same
+    evaluation attempt (IEEE 1800-2023 16.12.8). Unlike
+    `ltl.or(ltl.not($lhs), $rhs)`, `ltl.implies` preserves SVA nonvacuity
+    semantics (IEEE 1800-2023 16.14.8): an evaluation attempt is vacuous when
+    `$lhs` evaluates to false.
+  }];
+}
+
+def IffOp : LTLOp<"iff", [Pure, Commutative]> {
+  let arguments = (ins LTLAnyPropertyType:$lhs,
+                       LTLAnyPropertyType:$rhs);
+  let results = (outs LTLPropertyType:$result);
+  let assemblyFormat = [{
+    operands attr-dict `:` type(operands)
+  }];
+
+  let summary = "Property logical equivalence (`iff`).";
+  let description = [{
+    Checks that `$lhs` and `$rhs` evaluate to the same truth value starting at
+    the same evaluation attempt (IEEE 1800-2023 16.12.8). Preserves SVA
+    nonvacuity semantics (IEEE 1800-2023 16.14.8): an evaluation attempt is
+    nonvacuous iff at least one operand evaluates nonvacuously.
+  }];
+}
+
 def UntilOp: LTLOp<"until", [Pure]> {
   let arguments = (ins LTLAnyPropertyType:$input,
                        LTLAnyPropertyType:$condition);

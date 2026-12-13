@@ -22,12 +22,13 @@ public:
     auto *thisCast = static_cast<ConcreteType *>(this);
     return TypeSwitch<Operation *, ResultType>(op)
         .template Case<AndOp, OrOp, DelayOp, ClockedDelayOp, ConcatOp, RepeatOp,
-                       NotOp, ImplicationOp, UntilOp, EventuallyOp, AcceptOnOp,
-                       ClockOp, ClockedAtomOp, IntersectOp,
-                       NonConsecutiveRepeatOp, GoToRepeatOp, BooleanConstantOp,
-                       WeakOp, StrongOp>([&](auto op) -> ResultType {
-          return thisCast->visitLTL(op, args...);
-        })
+                       NotOp, ImplicationOp, ImpliesOp, IffOp, UntilOp,
+                       EventuallyOp, AcceptOnOp, ClockOp, ClockedAtomOp,
+                       IntersectOp, NonConsecutiveRepeatOp, GoToRepeatOp,
+                       BooleanConstantOp, WeakOp, StrongOp>(
+            [&](auto op) -> ResultType {
+              return thisCast->visitLTL(op, args...);
+            })
         .Default([&](auto) -> ResultType {
           return thisCast->visitInvalidLTL(op, args...);
         });
@@ -58,6 +59,8 @@ public:
   HANDLE(RepeatOp, Unhandled);
   HANDLE(NotOp, Unhandled);
   HANDLE(ImplicationOp, Unhandled);
+  HANDLE(ImpliesOp, Unhandled);
+  HANDLE(IffOp, Unhandled);
   HANDLE(UntilOp, Unhandled);
   HANDLE(EventuallyOp, Unhandled);
   HANDLE(AcceptOnOp, Unhandled);

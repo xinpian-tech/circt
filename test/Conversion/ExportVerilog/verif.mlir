@@ -210,6 +210,14 @@ hw.module @Properties(in %clk: i1, in %a: i1, in %b: i1) {
   %u0 = ltl.until %a, %b : i1, i1
   sv.assert_property %u0 : !ltl.property
 
+  // CHECK: assert property (a implies b);
+  %imp0 = ltl.implies %a, %b : i1, i1
+  sv.assert_property %imp0 : !ltl.property
+
+  // CHECK: assert property (a iff b);
+  %iff0 = ltl.iff %a, %b : i1, i1
+  sv.assert_property %iff0 : !ltl.property
+
   // CHECK: assert property (s_eventually a);
   %e0 = ltl.eventually %a : i1
   sv.assert_property %e0 : !ltl.property
@@ -272,6 +280,43 @@ hw.module @Precedence(in %a: i1, in %b: i1) {
   %u0 = ltl.until %a, %b : i1, i1
   %u1 = ltl.and %u0, %a : !ltl.property, i1
   sv.assert_property %u1 : !ltl.property
+
+  // `implies` and `iff` precedence and right-associativity (Table 16-3).
+  // CHECK: assert property ((a implies b) implies a);
+  // CHECK: assert property (a implies b implies a);
+  // CHECK: assert property ((a until b) implies a);
+  // CHECK: assert property (a implies b until a);
+  // CHECK: assert property ((a iff b) iff a);
+  // CHECK: assert property (a iff b iff a);
+  // CHECK: assert property (a iff b implies a);
+  // CHECK: assert property ((a implies b) iff a);
+  // CHECK: assert property (a or ##0 b iff a);
+  // CHECK: assert property (a and (a iff b));
+  %imp0 = ltl.implies %a, %b : i1, i1
+  %imp1 = ltl.implies %imp0, %a : !ltl.property, i1
+  sv.assert_property %imp1 : !ltl.property
+  %imp2 = ltl.implies %b, %a : i1, i1
+  %imp3 = ltl.implies %a, %imp2 : i1, !ltl.property
+  sv.assert_property %imp3 : !ltl.property
+  %imp4 = ltl.implies %u0, %a : !ltl.property, i1
+  sv.assert_property %imp4 : !ltl.property
+  %u2 = ltl.until %b, %a : i1, i1
+  %imp5 = ltl.implies %a, %u2 : i1, !ltl.property
+  sv.assert_property %imp5 : !ltl.property
+  %iff0 = ltl.iff %a, %b : i1, i1
+  %iff1 = ltl.iff %iff0, %a : !ltl.property, i1
+  sv.assert_property %iff1 : !ltl.property
+  %iff2 = ltl.iff %b, %a : i1, i1
+  %iff3 = ltl.iff %a, %iff2 : i1, !ltl.property
+  sv.assert_property %iff3 : !ltl.property
+  %iff4 = ltl.implies %iff0, %a : !ltl.property, i1
+  sv.assert_property %iff4 : !ltl.property
+  %iff5 = ltl.iff %imp0, %a : !ltl.property, i1
+  sv.assert_property %iff5 : !ltl.property
+  %iff6 = ltl.iff %a1, %a : !ltl.sequence, i1
+  sv.assert_property %iff6 : !ltl.property
+  %iff7 = ltl.and %a, %iff0 : i1, !ltl.property
+  sv.assert_property %iff7 : !ltl.property
 
   // `always` sugar precedence. The inner value under `always` gets Qualifier
   // context (case A) or Unary context (case B, because it sits under the

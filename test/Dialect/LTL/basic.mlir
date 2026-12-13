@@ -98,6 +98,20 @@ ltl.not %p : !ltl.property
 // CHECK: ltl.implication {{%.+}}, {{%.+}} : !ltl.sequence, !ltl.property
 ltl.implication %s, %p : !ltl.sequence, !ltl.property
 
+// CHECK: ltl.implies {{%.+}}, {{%.+}} : i1, i1
+// CHECK: ltl.implies {{%.+}}, {{%.+}} : !ltl.sequence, !ltl.property
+// CHECK: ltl.implies {{%.+}}, {{%.+}} : !ltl.property, !ltl.property
+ltl.implies %true, %true : i1, i1
+ltl.implies %s, %p : !ltl.sequence, !ltl.property
+ltl.implies %p, %p : !ltl.property, !ltl.property
+
+// CHECK: ltl.iff {{%.+}}, {{%.+}} : i1, i1
+// CHECK: ltl.iff {{%.+}}, {{%.+}} : !ltl.sequence, !ltl.property
+// CHECK: ltl.iff {{%.+}}, {{%.+}} : !ltl.property, !ltl.property
+ltl.iff %true, %true : i1, i1
+ltl.iff %s, %p : !ltl.sequence, !ltl.property
+ltl.iff %p, %p : !ltl.property, !ltl.property
+
 // CHECK: ltl.until {{%.+}}, {{%.+}} : !ltl.property, !ltl.property
 ltl.until %p, %p : !ltl.property, !ltl.property
 

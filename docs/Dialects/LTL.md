@@ -454,18 +454,14 @@ ltl.not %s1 : !ltl.sequence
 %impl = ltl.implication %antecedent, %p : !ltl.property  
 ```
 
-- **`p1 implies p2`**:   
+- **`p1 implies p2`**:
 ```mlir
-%np1 = ltl.not %p1 : !ltl:property
-%impl = ltl.or %np1, %p2 : !ltl.property  
+%impl = ltl.implies %p1, %p2 : !ltl.property, !ltl.property
 ```
 
-- **`p1 iff p2`**: equivalent to `(not (p1 or p2)) or (p1 and p2)`  
+- **`p1 iff p2`**:
 ```mlir
-%p1orp2 = ltl.or %p1, %p2 : !ltl.property
-%lhs = ltl.not %p1orp2 : !ltl.property
-%rhs = ltl.and %p1, %p2 : !ltl.property
-%iff = ltl.or %lhs, %rhs : !ltl.property  
+%iff = ltl.iff %p1, %p2 : !ltl.property, !ltl.property
 ```
 
 - **`s #-# p`**:   
