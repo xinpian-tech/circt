@@ -377,6 +377,43 @@ def CirctLTLImplication : FIRRTLIntrinsic {
   }];
 }
 
+def CirctLTLImplies : FIRRTLIntrinsic {
+  let mnemonic = "circt.ltl.implies";
+  let converter = "CirctLTLBinaryConverter<LTLImpliesIntrinsicOp>";
+  let description = [{
+    Computes a property-level logical implication (`implies`). If the lhs
+    property holds, the rhs property must also hold starting at the same
+    evaluation attempt.
+
+    | Argument | Type    | Description      |
+    | -------- | ------- | ---------------- |
+    | lhs      | UInt<1> | lhs property     |
+    | rhs      | UInt<1> | rhs property     |
+
+    | Result | Type    | Description      |
+    | ------ | ------- | ---------------- |
+    | out    | UInt<1> | implies property |
+  }];
+}
+
+def CirctLTLIff : FIRRTLIntrinsic {
+  let mnemonic = "circt.ltl.iff";
+  let converter = "CirctLTLBinaryConverter<LTLIffIntrinsicOp>";
+  let description = [{
+    Computes a property-level logical equivalence (`iff`). Both properties must
+    evaluate to the same truth value starting at the same evaluation attempt.
+
+    | Argument | Type    | Description  |
+    | -------- | ------- | ------------ |
+    | lhs      | UInt<1> | lhs property |
+    | rhs      | UInt<1> | rhs property |
+
+    | Result | Type    | Description  |
+    | ------ | ------- | ------------ |
+    | out    | UInt<1> | iff property |
+  }];
+}
+
 def CirctLTLUntil : FIRRTLIntrinsic {
   let mnemonic = "circt.ltl.until";
   let converter = "CirctLTLBinaryConverter<LTLUntilIntrinsicOp>";

@@ -15,3 +15,10 @@ circuit Foo:
     ; CHECK: hello: assert property (s_eventually a |-> a ##1 b);
     intrinsic(circt_verif_assert<label="hello">, eventually)
 
+    node implies = intrinsic(circt_ltl_implies : UInt<1>, a, b)
+    node iff = intrinsic(circt_ltl_iff : UInt<1>, a, b)
+    ; CHECK: prop_implies: assert property (a implies b);
+    intrinsic(circt_verif_assert<label="prop_implies">, implies)
+    ; CHECK: prop_iff: assert property (a iff b);
+    intrinsic(circt_verif_assert<label="prop_iff">, iff)
+

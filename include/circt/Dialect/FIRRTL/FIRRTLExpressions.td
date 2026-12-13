@@ -1993,6 +1993,8 @@ def LTLNonConsecutiveRepeatIntrinsicOp : LTLIntrinsicOp<"non_consecutive_repeat"
 // Properties
 def LTLNotIntrinsicOp : UnaryLTLIntrinsicOp<"not">;
 def LTLImplicationIntrinsicOp : BinaryLTLIntrinsicOp<"implication">;
+def LTLImpliesIntrinsicOp : BinaryLTLIntrinsicOp<"implies">;
+def LTLIffIntrinsicOp : BinaryLTLIntrinsicOp<"iff", [Commutative]>;
 def LTLUntilIntrinsicOp : BinaryLTLIntrinsicOp<"until">;
 def LTLEventuallyIntrinsicOp : UnaryLTLIntrinsicOp<"eventually">;
 def LTLAcceptOnIntrinsicOp : LTLIntrinsicOp<"accept_on"> {
