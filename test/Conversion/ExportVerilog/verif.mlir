@@ -215,6 +215,24 @@ hw.module @Properties(in %clk: i1, in %a: i1, in %b: i1) {
   %u0 = ltl.clocked_until %a, posedge %clk, %b : i1, i1
   sv.assert_property %u0 : !ltl.property
 
+  // CHECK: assert property (a implies b);
+  %imp0 = ltl.implies %a, %b : i1, i1
+  sv.assert_property %imp0 : !ltl.property
+  // CHECK: assert property ((a implies b) implies a);
+  %imp1 = ltl.implies %imp0, %a : !ltl.property, i1
+  sv.assert_property %imp1 : !ltl.property
+  // CHECK: assert property (a implies b implies a);
+  %imp2 = ltl.implies %b, %a : i1, i1
+  %imp3 = ltl.implies %a, %imp2 : i1, !ltl.property
+  sv.assert_property %imp3 : !ltl.property
+
+  // CHECK: assert property (a iff b);
+  %iff0 = ltl.iff %a, %b : i1, i1
+  sv.assert_property %iff0 : !ltl.property
+  // CHECK: assert property (a iff b implies a);
+  %iff1 = ltl.implies %iff0, %a : !ltl.property, i1
+  sv.assert_property %iff1 : !ltl.property
+
   // Single-clock merge: one leading @(posedge clk), no inner events.
   // CHECK: assert property (@(posedge clk) a until b);
   %ua = ltl.clocked_atom %a, posedge %clk : i1

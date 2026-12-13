@@ -2737,6 +2737,8 @@ module ConcurrentAssert(input clk);
   // CHECK-DAG: ltl.clocked_eventually
   // CHECK-DAG: ltl.concat
   // CHECK-DAG: ltl.implication
+  // CHECK-DAG: ltl.implies
+  // CHECK-DAG: ltl.iff
   // CHECK: verif.assert
   bit a;
   logic b;

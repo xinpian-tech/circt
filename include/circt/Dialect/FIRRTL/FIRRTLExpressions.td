@@ -1992,6 +1992,8 @@ def LTLClockedNonConsecutiveRepeatIntrinsicOp :
 // Properties
 def LTLNotIntrinsicOp : UnaryLTLIntrinsicOp<"not">;
 def LTLImplicationIntrinsicOp : BinaryLTLIntrinsicOp<"implication">;
+def LTLImpliesIntrinsicOp : BinaryLTLIntrinsicOp<"implies">;
+def LTLIffIntrinsicOp : BinaryLTLIntrinsicOp<"iff", [Commutative]>;
 def LTLClockedUntilIntrinsicOp : LTLIntrinsicOp<"clocked_until"> {
   let arguments = (ins NonConstUInt1Type:$input, EventControlAttr:$edge,
                        ClockType:$clock, NonConstUInt1Type:$condition);

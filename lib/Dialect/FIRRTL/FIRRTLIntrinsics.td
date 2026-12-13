@@ -375,6 +375,43 @@ def CirctLTLImplication : FIRRTLIntrinsic {
   }];
 }
 
+def CirctLTLImplies : FIRRTLIntrinsic {
+  let mnemonic = "circt.ltl.implies";
+  let converter = "CirctLTLBinaryConverter<LTLImpliesIntrinsicOp>";
+  let description = [{
+    Computes property logical implication (`implies`). If `lhs` holds, then
+    `rhs` must also hold starting at the same evaluation attempt, preserving
+    SVA vacuity semantics (IEEE 1800-2017 §16.14.8(z)).
+
+    | Argument | Type    | Description        |
+    | -------- | ------- | ------------------ |
+    | lhs      | UInt<1> | antecedent property|
+    | rhs      | UInt<1> | consequent property|
+
+    | Result | Type    | Description       |
+    | ------ | ------- | ----------------- |
+    | out    | UInt<1> | implies property  |
+  }];
+}
+
+def CirctLTLIff : FIRRTLIntrinsic {
+  let mnemonic = "circt.ltl.iff";
+  let converter = "CirctLTLBinaryConverter<LTLIffIntrinsicOp>";
+  let description = [{
+    Computes property logical equivalence (`iff`), preserving SVA vacuity
+    semantics (IEEE 1800-2017 §16.14.8(aa)).
+
+    | Argument | Type    | Description   |
+    | -------- | ------- | ------------- |
+    | lhs      | UInt<1> | left property |
+    | rhs      | UInt<1> | right property|
+
+    | Result | Type    | Description  |
+    | ------ | ------- | ------------ |
+    | out    | UInt<1> | iff property |
+  }];
+}
+
 def CirctLTLClockedUntil : FIRRTLIntrinsic {
   let mnemonic = "circt.ltl.clocked_until";
   let description = [{ Explicitly-clocked `until`. See `ltl.clocked_until`. }];

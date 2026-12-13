@@ -29,3 +29,12 @@ circuit Foo:
     node rp = intrinsic(circt_ltl_clocked_repeat<base=2, more=3, edge="posedge"> : UInt<1>, ca, clock)
     ; CHECK: assert property (@(posedge clock) a[*2:5]);
     intrinsic(circt_verif_assert, rp)
+
+    ; `a implies b` and `a iff b`, lowered via native ltl.implies / ltl.iff.
+    node imp = intrinsic(circt_ltl_implies : UInt<1>, ca, cb)
+    ; CHECK: assert property ((@(posedge clock) a) implies (@(posedge clock) b));
+    intrinsic(circt_verif_assert, imp)
+
+    node iff = intrinsic(circt_ltl_iff : UInt<1>, ca, cb)
+    ; CHECK: assert property ((@(posedge clock) a) iff (@(posedge clock) b));
+    intrinsic(circt_verif_assert, iff)

@@ -120,6 +120,43 @@ struct LTLImplicationConversion
   }
 };
 
+struct LTLImpliesConversion : public OpConversionPattern<ltl::ImpliesOp> {
+  using OpConversionPattern<ltl::ImpliesOp>::OpConversionPattern;
+
+  LogicalResult
+  matchAndRewrite(ltl::ImpliesOp op, OpAdaptor adaptor,
+                  ConversionPatternRewriter &rewriter) const override {
+    // Can only lower boolean implies to comb ops
+    if (!isa<IntegerType>(op.getLhs().getType()) ||
+        !isa<IntegerType>(op.getRhs().getType()))
+      return failure();
+    auto loc = op.getLoc();
+    auto notLhs = comb::createOrFoldNot(rewriter, loc, adaptor.getLhs());
+    auto orOp = comb::OrOp::create(rewriter, loc, notLhs, adaptor.getRhs());
+    rewriter.replaceOp(op, orOp);
+    return success();
+  }
+};
+
+struct LTLIffConversion : public OpConversionPattern<ltl::IffOp> {
+  using OpConversionPattern<ltl::IffOp>::OpConversionPattern;
+
+  LogicalResult
+  matchAndRewrite(ltl::IffOp op, OpAdaptor adaptor,
+                  ConversionPatternRewriter &rewriter) const override {
+    // Can only lower boolean iff to comb ops
+    if (!isa<IntegerType>(op.getLhs().getType()) ||
+        !isa<IntegerType>(op.getRhs().getType()))
+      return failure();
+    auto loc = op.getLoc();
+    auto xorOp =
+        comb::XorOp::create(rewriter, loc, adaptor.getLhs(), adaptor.getRhs());
+    auto eqOp = comb::createOrFoldNot(rewriter, loc, xorOp);
+    rewriter.replaceOp(op, eqOp);
+    return success();
+  }
+};
+
 struct LTLNotConversion : public OpConversionPattern<ltl::NotOp> {
   using OpConversionPattern<ltl::NotOp>::OpConversionPattern;
 
@@ -814,6 +851,61 @@ lowerProperty( // NOLINT(misc-no-recursion): Walks an acyclic LTL expression.
         std::move(validity)};
   }
 
+  if (auto impliesOp = property.getDefiningOp<ltl::ImpliesOp>()) {
+    auto lhs = lowerProperty(sampledAtoms, pastValues, impliesOp.getLhs(),
+                             builder, impliesOp);
+    auto rhs = lowerProperty(sampledAtoms, pastValues, impliesOp.getRhs(),
+                             builder, impliesOp);
+    if (failed(lhs) || failed(rhs))
+      return failure();
+    SmallVector<LoweredProperty, 2> pair{*lhs, *rhs};
+    auto timing = findCommonTiming(pair);
+    if (failed(timing))
+      return failure();
+    auto lhsVal = alignValue(pastValues, lhs->value, lhs->timing, *timing,
+                             builder, impliesOp);
+    auto rhsVal = alignValue(pastValues, rhs->value, rhs->timing, *timing,
+                             builder, impliesOp);
+    auto lhsValid = alignValidity(lhs->validity, lhs->timing, *timing);
+    auto rhsValid = alignValidity(rhs->validity, rhs->timing, *timing);
+    if (failed(lhsValid) || failed(rhsValid))
+      return failure();
+    Validity validity = std::move(*lhsValid);
+    appendValidity(validity, *rhsValid);
+    auto notLhs = comb::createOrFoldNot(builder, loc, lhsVal);
+    return LoweredProperty{
+        *timing,
+        comb::OrOp::create(builder, loc, notLhs, rhsVal, /*twoState=*/false),
+        std::move(validity)};
+  }
+
+  if (auto iffOp = property.getDefiningOp<ltl::IffOp>()) {
+    auto lhs =
+        lowerProperty(sampledAtoms, pastValues, iffOp.getLhs(), builder, iffOp);
+    auto rhs =
+        lowerProperty(sampledAtoms, pastValues, iffOp.getRhs(), builder, iffOp);
+    if (failed(lhs) || failed(rhs))
+      return failure();
+    SmallVector<LoweredProperty, 2> pair{*lhs, *rhs};
+    auto timing = findCommonTiming(pair);
+    if (failed(timing))
+      return failure();
+    auto lhsVal = alignValue(pastValues, lhs->value, lhs->timing, *timing,
+                             builder, iffOp);
+    auto rhsVal = alignValue(pastValues, rhs->value, rhs->timing, *timing,
+                             builder, iffOp);
+    auto lhsValid = alignValidity(lhs->validity, lhs->timing, *timing);
+    auto rhsValid = alignValidity(rhs->validity, rhs->timing, *timing);
+    if (failed(lhsValid) || failed(rhsValid))
+      return failure();
+    Validity validity = std::move(*lhsValid);
+    appendValidity(validity, *rhsValid);
+    auto xorVal =
+        comb::XorOp::create(builder, loc, lhsVal, rhsVal, /*twoState=*/false);
+    return LoweredProperty{*timing, comb::createOrFoldNot(builder, loc, xorVal),
+                           std::move(validity)};
+  }
+
   if (auto notOp = property.getDefiningOp<ltl::NotOp>()) {
     auto input = lowerProperty(sampledAtoms, pastValues, notOp.getInput(),
                                builder, notOp);
@@ -945,6 +1037,14 @@ static bool isTemporalLTLValue(Value value, DenseSet<Value> &visited) {
   if (auto implication = dyn_cast<ltl::ImplicationOp>(op))
     return isTemporalLTLValue(implication.getAntecedent(), visited) ||
            isTemporalLTLValue(implication.getConsequent(), visited);
+
+  if (auto impliesOp = dyn_cast<ltl::ImpliesOp>(op))
+    return isTemporalLTLValue(impliesOp.getLhs(), visited) ||
+           isTemporalLTLValue(impliesOp.getRhs(), visited);
+
+  if (auto iffOp = dyn_cast<ltl::IffOp>(op))
+    return isTemporalLTLValue(iffOp.getLhs(), visited) ||
+           isTemporalLTLValue(iffOp.getRhs(), visited);
 
   if (auto notOp = dyn_cast<ltl::NotOp>(op))
     return isTemporalLTLValue(notOp.getInput(), visited);
@@ -1084,6 +1184,8 @@ void LowerLTLToCorePass::runOnOperation() {
         [](Value operand) { return !isa<IntegerType>(operand.getType()); });
   };
   target.addDynamicallyLegalOp<ltl::ImplicationOp>(isLegal);
+  target.addDynamicallyLegalOp<ltl::ImpliesOp>(isLegal);
+  target.addDynamicallyLegalOp<ltl::IffOp>(isLegal);
   target.addDynamicallyLegalOp<ltl::NotOp>(isLegal);
   target.addDynamicallyLegalOp<ltl::AndOp>(isLegal);
   target.addDynamicallyLegalOp<ltl::OrOp>(isLegal);
@@ -1124,11 +1226,11 @@ void LowerLTLToCorePass::runOnOperation() {
 
   // Create the operation rewrite patters
   RewritePatternSet patterns(&getContext());
-  patterns
-      .add<HasBeenResetOpConversion, LTLImplicationConversion, LTLNotConversion,
-           LTLAndOpConversion, LTLOrOpConversion, LTLIntersectOpConversion,
-           LTLBooleanConstantOpConversion, LTLClockedPastOpConversion>(
-          converter, patterns.getContext());
+  patterns.add<HasBeenResetOpConversion, LTLImplicationConversion,
+               LTLImpliesConversion, LTLIffConversion, LTLNotConversion,
+               LTLAndOpConversion, LTLOrOpConversion, LTLIntersectOpConversion,
+               LTLBooleanConstantOpConversion, LTLClockedPastOpConversion>(
+      converter, patterns.getContext());
   // Apply the conversions
   if (failed(
           applyPartialConversion(getOperation(), target, std::move(patterns))))

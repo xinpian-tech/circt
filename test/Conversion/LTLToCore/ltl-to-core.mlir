@@ -24,6 +24,34 @@ hw.module @Implication(in %a: i1, in %b: i1, in %c: !ltl.property, in %clk: i1) 
   verif.assert %imp3 : !ltl.property
 }
 
+// CHECK: hw.module @Implies(in [[A:%.+]] : i1, in [[B:%.+]] : i1, in [[C:%.+]] : !ltl.property, in [[CLK:%.+]] : i1)
+// CHECK: [[TRUE:%.+]] = hw.constant true
+// CHECK: [[NOT_A:%.+]] = comb.xor [[A]], [[TRUE]] : i1
+// CHECK: [[OR:%.+]] = comb.or [[NOT_A]], [[B]] : i1
+// CHECK: verif.assert [[OR]] : i1
+// CHECK: [[IMP2:%.+]] = ltl.implies [[B]], [[C]] : i1, !ltl.property
+// CHECK: verif.assert [[IMP2]] : !ltl.property
+hw.module @Implies(in %a: i1, in %b: i1, in %c: !ltl.property, in %clk: i1) {
+  %imp1 = ltl.implies %a, %b : i1, i1
+  verif.assert %imp1 : !ltl.property
+  %imp2 = ltl.implies %b, %c : i1, !ltl.property
+  verif.assert %imp2 : !ltl.property
+}
+
+// CHECK: hw.module @Iff(in [[A:%.+]] : i1, in [[B:%.+]] : i1, in [[C:%.+]] : !ltl.property, in [[CLK:%.+]] : i1)
+// CHECK: [[XOR:%.+]] = comb.xor [[A]], [[B]] : i1
+// CHECK: [[TRUE:%.+]] = hw.constant true
+// CHECK: [[EQ:%.+]] = comb.xor [[XOR]], [[TRUE]] : i1
+// CHECK: verif.assert [[EQ]] : i1
+// CHECK: [[IFF2:%.+]] = ltl.iff [[B]], [[C]] : i1, !ltl.property
+// CHECK: verif.assert [[IFF2]] : !ltl.property
+hw.module @Iff(in %a: i1, in %b: i1, in %c: !ltl.property, in %clk: i1) {
+  %iff1 = ltl.iff %a, %b : i1, i1
+  verif.assert %iff1 : !ltl.property
+  %iff2 = ltl.iff %b, %c : i1, !ltl.property
+  verif.assert %iff2 : !ltl.property
+}
+
 // CHECK: hw.module @Not(in [[A:%.+]] : i1, in [[B:%.+]] : !ltl.property, in [[CLK:%.+]] : i1)
 // CHECK: [[TRUE:%.+]] = hw.constant true
 // CHECK: [[NOT_A:%.+]] = comb.xor [[A]], [[TRUE]] : i1

@@ -99,6 +99,12 @@ ltl.not %p : !ltl.property
 // CHECK: ltl.implication {{%.+}}, {{%.+}} : !ltl.sequence, !ltl.property
 ltl.implication %s, %p : !ltl.sequence, !ltl.property
 
+// CHECK: ltl.implies {{%.+}}, {{%.+}} : !ltl.property, !ltl.property
+ltl.implies %p, %p : !ltl.property, !ltl.property
+
+// CHECK: ltl.iff {{%.+}}, {{%.+}} : !ltl.property, !ltl.property
+ltl.iff %p, %p : !ltl.property, !ltl.property
+
 // CHECK: ltl.clocked_until {{%.+}}, posedge {{%.+}}, {{%.+}} : !ltl.property, !ltl.property
 %cu = ltl.clocked_until %p, posedge %true, %p : !ltl.property, !ltl.property
 
