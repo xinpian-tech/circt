@@ -329,7 +329,7 @@ TEST_F(ExportDPIInterfaceTest, ExportsAggregateTypes) {
     input bit [3:0][7:0] packed_0,
     output shortint unpacked[0:1],
     input struct packed {bit [1023:0] data; byte tag; } record,
-    input union packed { struct packed {byte byte_0; bit [23:0] __post_padding_byte;} byte_0; int word; } choice,
+    input union packed { struct packed {bit [23:0] __pre_padding_byte; byte byte_0;} byte_0; int word; } choice,
     input enum bit [0:0] {Idle, Active} mode
   )sv");
 }
