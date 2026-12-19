@@ -375,4 +375,81 @@ hw.module @UnionArrayElementWholeDrives(in %u0 : !hw.union<x: i42, y: i1337>, in
   llhd.assign %e1, %u1 : !hw.union<x: i42, y: i1337>
 }
 
+// Basic aggregation of net drives through multiple layers of aggregates.
+// CHECK-LABEL: @NetBasic
+hw.module @NetBasic(in %u0: i42, in %u1: i42, in %u2: i42, in %u3: i20, in %u4: i22) {
+  %c0_i2 = hw.constant 0 : i2
+  %c1_i2 = hw.constant 1 : i2
+  %false = hw.constant false
+  %true = hw.constant true
+  %c0_i6 = hw.constant 0 : i6
+  %c20_i6 = hw.constant 20 : i6
+  // CHECK: %n = llhd.net wire : <!hw.struct<a: !hw.array<3xi42>, b: i42>>
+  // CHECK-NEXT: [[STRUCT:%.+]] = hw.struct_create ([[A:%.+]], [[B:%.+]])
+  // CHECK-NEXT: llhd.assign_net %n, [[STRUCT]]
+  %n = llhd.net wire : <!hw.struct<a: !hw.array<3xi42>, b: i42>>
+  // CHECK-NEXT: [[A]] = hw.array_create %u2, %u1, %u0
+  %a = llhd.net.struct_extract %n["a"] : <!hw.struct<a: !hw.array<3xi42>, b: i42>>
+  %a12 = llhd.net.array_slice %a at %c1_i2 : <!hw.array<3xi42>> -> <!hw.array<2xi42>>
+  %a0 = llhd.net.array_get %a[%c0_i2] : <!hw.array<3xi42>>
+  %a1 = llhd.net.array_get %a12[%false] : <!hw.array<2xi42>>
+  %a2 = llhd.net.array_get %a12[%true] : <!hw.array<2xi42>>
+  llhd.assign_net %a0, %u0 : i42
+  llhd.assign_net %a1, %u1 : i42
+  llhd.assign_net %a2, %u2 : i42
+  // CHECK-NEXT: [[B]] = comb.concat %u4, %u3
+  %bX = llhd.net.struct_extract %n["b"] : <!hw.struct<a: !hw.array<3xi42>, b: i42>>
+  %bY = llhd.net.struct_extract %n["b"] : <!hw.struct<a: !hw.array<3xi42>, b: i42>>
+  %b0 = llhd.net.extract %bX from %c0_i6 : <i42> -> <i20>
+  %b1 = llhd.net.extract %bY from %c20_i6 : <i42> -> <i22>
+  llhd.assign_net %b0, %u3 : i20
+  llhd.assign_net %b1, %u4 : i22
+}
+
+// CHECK-LABEL: @NetConditionalDrives
+hw.module @NetConditionalDrives(in %u: i21, in %v: i21, in %e: i1) {
+  %c0_i6 = hw.constant 0 : i6
+  %c21_i6 = hw.constant 21 : i6
+  // CHECK: %a = llhd.net wire : <i42>
+  // CHECK-NEXT: [[TMP1:%.+]] = comb.concat %v, %u
+  // CHECK-NEXT: llhd.assign_net %a, [[TMP1]] : i42
+  // CHECK-NEXT: [[TMP2:%.+]] = comb.concat %u, %v
+  // CHECK-NEXT: llhd.assign_net %a, [[TMP2]] if %e : i42
+  %a = llhd.net wire : <i42>
+  %a0 = llhd.net.extract %a from %c0_i6 : <i42> -> <i21>
+  %a1 = llhd.net.extract %a from %c21_i6 : <i42> -> <i21>
+  llhd.assign_net %a0, %u : i21
+  llhd.assign_net %a1, %v : i21
+  llhd.assign_net %a0, %v if %e : i21
+  llhd.assign_net %a1, %u if %e : i21
+}
+
+// CHECK-LABEL: @NetSkipPartialAndOverlap
+hw.module @NetSkipPartialAndOverlap(in %u: i11, in %v: i30, in %w: i13) {
+  %c0_i6 = hw.constant 0 : i6
+  %c12_i6 = hw.constant 12 : i6
+  // Nets have no initializer; bit 11 is undriven so drives are not combined.
+  // CHECK: %a = llhd.net wire : <i42>
+  // CHECK: [[P1:%.+]] = llhd.net.extract %a from %c0_i6
+  // CHECK: [[P2:%.+]] = llhd.net.extract %a from %c12_i6
+  // CHECK: llhd.assign_net [[P1]], %u
+  // CHECK: llhd.assign_net [[P2]], %v
+  %a = llhd.net wire : <i42>
+  %1 = llhd.net.extract %a from %c0_i6 : <i42> -> <i11>
+  %2 = llhd.net.extract %a from %c12_i6 : <i42> -> <i30>
+  llhd.assign_net %1, %u : i11
+  llhd.assign_net %2, %v : i30
+  // Bit 12 is driven twice so drives are not combined.
+  // CHECK: %b = llhd.net wire : <i42>
+  // CHECK: [[O1:%.+]] = llhd.net.extract %b from %c0_i6
+  // CHECK: [[O2:%.+]] = llhd.net.extract %b from %c12_i6
+  // CHECK: llhd.assign_net [[O1]], %w
+  // CHECK: llhd.assign_net [[O2]], %v
+  %b = llhd.net wire : <i42>
+  %3 = llhd.net.extract %b from %c0_i6 : <i42> -> <i13>
+  %4 = llhd.net.extract %b from %c12_i6 : <i42> -> <i30>
+  llhd.assign_net %3, %w : i13
+  llhd.assign_net %4, %v : i30
+}
+
 func.func private @useSigI42(%arg0: !llhd.ref<i42>)
